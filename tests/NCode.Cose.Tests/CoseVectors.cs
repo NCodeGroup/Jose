@@ -772,7 +772,15 @@ public static class CoseVectors
     /// <summary>
     /// A <c>COSE_Encrypt0</c> of <see cref="CoseTestKeys.Content"/> encrypted with A128GCM by
     /// <see cref="CoseTestKeys.AesKey"/>, whose nonce is the Partial IV <c>61A7</c> with the Base IV
-    /// <c>89F52F65A1C5809300000000</c>, made for these tests with Python's <c>cryptography</c> package.
+    /// <c>89F52F65A1C5809300000000</c>, made for these tests with Python's <c>cryptography</c> package:
+    /// <code>
+    /// key = bytes.fromhex(AesKey); partial_iv = bytes.fromhex("61A7")
+    /// base_iv = bytes.fromhex("89F52F65A1C5809300000000")
+    /// nonce = bytes(a ^ b for a, b in zip(base_iv, bytes(10) + partial_iv))
+    /// aad = cbor2.dumps(["Encrypt0", bytes.fromhex("A10101"), b""])
+    /// body = AESGCM(key).encrypt(nonce, bytes.fromhex(Content), aad)
+    /// message = cbor2.dumps(cbor2.CBORTag(16, [bytes.fromhex("A10101"), {6: partial_iv}, body]))
+    /// </code>
     /// </summary>
     public const string PartialIvEncrypt0 =
         "D08343A10101A1064261A75824D3D893DFF22BDCF09A58CBBE701371AEE31EE0AA1FB354A7BEF25EC872041D38623DC1B2";

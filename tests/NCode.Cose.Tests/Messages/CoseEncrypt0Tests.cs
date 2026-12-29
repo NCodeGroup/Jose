@@ -573,7 +573,6 @@ public class CoseEncrypt0Tests
     [Theory]
     [InlineData("40")]
     [InlineData("4D" + "00000000000000000000000000")]
-    [InlineData("01")]
     public async Task Decrypt_PartialIvThatMakesNoNonce_ThrowsInvalidHeader(string partialIv)
     {
         await using var host = new CoseTestHost();

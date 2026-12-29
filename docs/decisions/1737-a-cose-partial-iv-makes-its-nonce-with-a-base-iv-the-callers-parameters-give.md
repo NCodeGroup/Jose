@@ -25,7 +25,10 @@ The serializer decrypts with NCode.Secrets `SecretKey` objects, whose metadata h
 keys stay as they are.**
 
 1. **Reading, amends ADR-1409 decision 5.** A layer may carry a `Partial IV`, a byte string, in either bucket. A
-   layer that carries both an `IV` and a `Partial IV` is refused with `invalid_header`.
+   layer that carries both an `IV` and a `Partial IV` is refused with `invalid_header`. A lone `Partial IV` on a `COSE_Sign1`, `COSE_Sign`, `COSE_Mac0` or
+   `COSE_Mac` layer is read and ignored by `Verify` and `Inspect`, as a lone `IV` is, which relaxes the refusal of ADR-1409
+   decision 5 on purpose: RFC 9052 defines the parameter for every layer, and a verifier gains nothing by refusing
+   what it never reads.
 2. **Decrypting.** `CoseDecryptionParameters.BaseIv` gives the Base IV. The body of a `COSE_Encrypt0` or
    `COSE_Encrypt` with a `Partial IV` decrypts with the nonce §3.1 makes: the `Partial IV`, left-padded with zeros
    to the nonce size of the content encryption algorithm, XORed with the Base IV. Without a Base IV, with a Base IV
@@ -59,7 +62,7 @@ keys stay as they are.**
   ChaCha20/Poly1305: the caller owns that count.
 - NCode.Cwt gives no Base IV, so an encrypted CWT with a `Partial IV` still fails with `invalid_header`.
 - Smell: a `Partial IV` accepted without a Base IV, a body read with both an `IV` and a `Partial IV`, or a Base IV
-  or `Partial IV` that a signed or MACed message accepts and ignores.
+  or `Partial IV` that an encoder of a signed or MACed message accepts and ignores.
 
 ## References
 

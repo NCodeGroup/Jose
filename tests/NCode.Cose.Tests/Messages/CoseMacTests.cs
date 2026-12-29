@@ -69,6 +69,25 @@ public class CoseMacTests
 
     #region EncodeMac Tests
 
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task EncodeMac_BaseIvOrPartialIv_Throws(bool baseIv, bool partialIv)
+    {
+        await using var host = new CoseTestHost();
+        var parameters = new CoseEncodingParameters
+        {
+            BaseIv = baseIv ? new byte[12] : (ReadOnlyMemory<byte>?)null,
+            PartialIv = partialIv ? new byte[] { 1 } : (ReadOnlyMemory<byte>?)null,
+        };
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            host.Serializer.EncodeMac(Content, Direct(host, CoseAlgorithms.HmacSha256), parameters)
+        );
+
+        Assert.Equal("parameters", exception.ParamName);
+    }
+
     [Fact]
     public async Task EncodeMac_DirectRecipient_ProducesTheVectorBytes()
     {

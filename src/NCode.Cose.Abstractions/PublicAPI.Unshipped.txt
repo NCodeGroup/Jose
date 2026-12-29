@@ -1,1 +1,2 @@
 #nullable enable
+NCode.Cose.ICoseSerializer.VerifyAsync(System.ReadOnlyMemory<byte> message, NCode.Cose.CoseVerificationParameters! parameters, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<NCode.Cose.CoseVerifiedMessage!>

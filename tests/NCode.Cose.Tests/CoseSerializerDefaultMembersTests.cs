@@ -8,7 +8,7 @@ using NCode.Cose.Algorithms;
 
 namespace NCode.Cose.Tests;
 
-// See ADR-1733.
+// See ADR-1733 and ADR-1739.
 public class CoseSerializerDefaultMembersTests : IDisposable
 {
     /// <summary>
@@ -35,6 +35,22 @@ public class CoseSerializerDefaultMembersTests : IDisposable
         var parameters = new CoseDecryptionParameters
         {
             ValidAlgorithms = [CoseAlgorithmIdentifiers.A128Gcm],
+            Keys = [key],
+        };
+        return (encoded, parameters);
+    }
+
+    private static (byte[] Encoded, CoseVerificationParameters Parameters) Mac0(CoseTestHost host)
+    {
+        var key = CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.HmacKey, "our-secret");
+        var encoded = host.Serializer.EncodeMac0(
+            Content,
+            new CoseCredentials(key, CoseAlgorithms.HmacSha256),
+            new CoseEncodingParameters()
+        );
+        var parameters = new CoseVerificationParameters
+        {
+            ValidAlgorithms = [CoseAlgorithmIdentifiers.HmacSha256],
             Keys = [key],
         };
         return (encoded, parameters);
@@ -102,6 +118,56 @@ public class CoseSerializerDefaultMembersTests : IDisposable
 
         Assert.Equal(Content, plaintext.WrittenSpan.ToArray());
         Assert.Equal(CoseMessageType.Encrypt0, decrypted.MessageType);
+    }
+
+    #endregion
+
+    #region VerifyAsync Tests
+
+    [Fact]
+    public async Task VerifyAsync_Default_CallsVerify()
+    {
+        await using var host = new CoseTestHost();
+        var (encoded, parameters) = Mac0(host);
+        var serializer = Mocks.Create<ICoseSerializer>(MockBehavior.Loose);
+        serializer.CallBase = true;
+        serializer
+            .Setup(x => x.Verify(It.IsAny<ReadOnlyMemory<byte>>(), parameters))
+            .Returns(
+                (ReadOnlyMemory<byte> message, CoseVerificationParameters p) =>
+                    host.Serializer.Verify(message, p)
+            )
+            .Verifiable();
+
+        var verified = await serializer.Object.VerifyAsync(
+            encoded,
+            parameters,
+            CancellationToken.None
+        );
+
+        Assert.Equal(Content, verified.Content.ToArray());
+    }
+
+    [Fact]
+    public async Task VerifyAsync_DefaultCanceled_ThrowsWithoutCallingVerify()
+    {
+        await using var host = new CoseTestHost();
+        var (encoded, parameters) = Mac0(host);
+        var serializer = Mocks.Create<ICoseSerializer>(MockBehavior.Loose);
+        serializer.CallBase = true;
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
+            await serializer.Object.VerifyAsync(
+                encoded,
+                parameters,
+                new CancellationToken(canceled: true)
+            )
+        );
+
+        serializer.Verify(
+            x => x.Verify(It.IsAny<ReadOnlyMemory<byte>>(), It.IsAny<CoseVerificationParameters>()),
+            Times.Never()
+        );
     }
 
     #endregion

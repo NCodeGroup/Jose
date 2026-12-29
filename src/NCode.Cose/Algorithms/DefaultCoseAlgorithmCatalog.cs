@@ -3,6 +3,7 @@
 
 using System.Collections.Frozen;
 using System.Diagnostics.CodeAnalysis;
+using NCode.Cose.Algorithms.ContentEncryption;
 using NCode.Jose.Algorithms;
 using NCode.Secrets.Keys;
 
@@ -14,7 +15,7 @@ namespace NCode.Cose.Algorithms;
 /// the catalog is composed. A descriptor whose JOSE algorithm is not registered is left out; a descriptor that names a
 /// JOSE algorithm of the wrong class, or that repeats an identifier, fails the composition rather than a later message.
 /// </summary>
-// See ADR-1409.
+// See ADR-1409 and ADR-1734.
 internal class DefaultCoseAlgorithmCatalog : ICoseAlgorithmCatalog
 {
     private const int MinimumTagSizeBytes = 8;
@@ -83,7 +84,19 @@ internal class DefaultCoseAlgorithmCatalog : ICoseAlgorithmCatalog
                     out var joseAlgorithm
                 )
             )
-                continue;
+            {
+                // See ADR-1734: AES-CCM and ChaCha20/Poly1305 are the COSE package's own, never JOSE's.
+                if (
+                    algorithm.Kind != CoseAlgorithmKind.ContentEncryption
+                    || !CoseContentEncryptionAlgorithm.TryGet(
+                        algorithm.JoseAlgorithmName,
+                        out var own
+                    )
+                )
+                    continue;
+
+                joseAlgorithm = own;
+            }
 
             EnsureFits(algorithm, joseAlgorithm);
             var binding = new CoseAlgorithmBinding(algorithm, joseAlgorithm);

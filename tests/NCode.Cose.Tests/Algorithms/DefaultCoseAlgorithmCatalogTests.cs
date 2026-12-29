@@ -38,7 +38,31 @@ public class DefaultCoseAlgorithmCatalogTests
         CoseAlgorithms.RsaesOaepSha512,
     ];
 
-    private static IAlgorithmCollectionProvider CreateProvider(bool withEdDsa = false)
+    private static CoseAlgorithm EcdhEsHkdf256 { get; } =
+        new()
+        {
+            Identifier = CoseAlgorithmIdentifiers.EcdhEsHkdf256,
+            Name = "ECDH-ES + HKDF-256",
+            Kind = CoseAlgorithmKind.KeyDistribution,
+            JoseAlgorithmName = "ECDH-ES+HKDF-256",
+        };
+
+    private static CoseAlgorithm EcdhEsHkdf512 { get; } =
+        new()
+        {
+            Identifier = CoseAlgorithmIdentifiers.EcdhEsHkdf512,
+            Name = "ECDH-ES + HKDF-512",
+            Kind = CoseAlgorithmKind.KeyDistribution,
+            JoseAlgorithmName = "ECDH-ES+HKDF-512",
+        };
+
+    private static CoseEcdhHkdf[] EcdhHkdfs { get; } =
+    [
+        new("ECDH-ES+HKDF-256", HashAlgorithmName.SHA256),
+        new("ECDH-ES+HKDF-512", HashAlgorithmName.SHA512),
+    ];
+
+    private static ServiceProvider CreateProvider(bool withEdDsa = false)
     {
         var serviceCollection = new ServiceCollection();
         serviceCollection.AddLogging();
@@ -46,15 +70,23 @@ public class DefaultCoseAlgorithmCatalogTests
         if (withEdDsa)
             jose.AddEdDsa();
 
-        return serviceCollection
-            .BuildServiceProvider()
-            .GetRequiredService<IAlgorithmCollectionProvider>();
+        return serviceCollection.BuildServiceProvider();
     }
 
     private static DefaultCoseAlgorithmCatalog CreateCatalog(
         IEnumerable<CoseAlgorithm> algorithms,
+        IEnumerable<CoseEcdhHkdf>? ecdhHkdfs = null,
         bool withEdDsa = false
-    ) => new(algorithms, CreateProvider(withEdDsa));
+    )
+    {
+        var provider = CreateProvider(withEdDsa);
+        return new(
+            algorithms,
+            provider.GetRequiredService<IAlgorithmCollectionProvider>(),
+            ecdhHkdfs ?? EcdhHkdfs,
+            provider.GetServices<IEcdhKeyAgreement>()
+        );
+    }
 
     #region Constructor Tests
 
@@ -91,6 +123,33 @@ public class DefaultCoseAlgorithmCatalogTests
         Assert.Equal("EdDSA", binding.JoseAlgorithm.Name);
         Assert.True(catalog.TryGet(CoseAlgorithmIdentifiers.Ed25519, out _));
         Assert.True(catalog.TryGet(CoseAlgorithmIdentifiers.Ed448, out _));
+    }
+
+    [Fact]
+    public void Constructor_EcdhEs_BindsAnHkdfAlgorithmOverTheKeyAgreements()
+    {
+        var catalog = CreateCatalog([EcdhEsHkdf256, EcdhEsHkdf512], withEdDsa: true);
+
+        Assert.True(catalog.TryGet(CoseAlgorithmIdentifiers.EcdhEsHkdf256, out var binding));
+        var algorithm = Assert.IsType<CoseEcdhAlgorithm>(binding.JoseAlgorithm);
+        Assert.Equal("ECDH-ES+HKDF-256", algorithm.Name);
+        Assert.False(algorithm.SupportsKeyWrapping);
+        Assert.Equal(2, algorithm.KeyTypes.Count);
+        Assert.True(catalog.TryGet(CoseAlgorithmIdentifiers.EcdhEsHkdf512, out _));
+    }
+
+    [Fact]
+    public void Constructor_EcdhEsWithoutKeyAgreements_LeavesTheDescriptorOut()
+    {
+        var provider = CreateProvider();
+        var catalog = new DefaultCoseAlgorithmCatalog(
+            [EcdhEsHkdf256],
+            provider.GetRequiredService<IAlgorithmCollectionProvider>(),
+            EcdhHkdfs,
+            []
+        );
+
+        Assert.False(catalog.TryGet(CoseAlgorithmIdentifiers.EcdhEsHkdf256, out _));
     }
 
     [Fact]
@@ -171,6 +230,60 @@ public class DefaultCoseAlgorithmCatalogTests
             catalog.TryGet(CoseAlgorithmIdentifiers.HmacSha256Truncated64, out var binding)
         );
         Assert.Equal(8, binding.Algorithm.TagSizeBytes);
+    }
+
+    [Fact]
+    public void Constructor_NullEcdhHkdfs_Throws()
+    {
+        var provider = CreateProvider();
+        var collectionProvider = provider.GetRequiredService<IAlgorithmCollectionProvider>();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            new DefaultCoseAlgorithmCatalog([], collectionProvider, null!, [])
+        );
+
+        Assert.Equal("ecdhHkdfs", exception.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_NullKeyAgreements_Throws()
+    {
+        var provider = CreateProvider();
+        var collectionProvider = provider.GetRequiredService<IAlgorithmCollectionProvider>();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            new DefaultCoseAlgorithmCatalog([], collectionProvider, [], null!)
+        );
+
+        Assert.Equal("keyAgreements", exception.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_DuplicateEcdhHkdfName_Throws()
+    {
+        CoseEcdhHkdf[] hkdfs = [EcdhHkdfs[0], EcdhHkdfs[0]];
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            CreateCatalog([EcdhEsHkdf256], hkdfs)
+        );
+
+        Assert.Contains("ECDH-ES+HKDF-256", exception.Message);
+    }
+
+    [Fact]
+    public void Constructor_EmptyEcdhHkdfName_Throws()
+    {
+        CoseEcdhHkdf[] hkdfs = [new(" ", HashAlgorithmName.SHA256)];
+
+        Assert.Throws<InvalidOperationException>(() => CreateCatalog([EcdhEsHkdf256], hkdfs));
+    }
+
+    [Fact]
+    public void Constructor_NullEcdhHkdf_Throws()
+    {
+        CoseEcdhHkdf[] hkdfs = [null!];
+
+        Assert.Throws<InvalidOperationException>(() => CreateCatalog([EcdhEsHkdf256], hkdfs));
     }
 
     [Fact]

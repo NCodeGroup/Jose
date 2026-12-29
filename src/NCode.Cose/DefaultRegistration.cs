@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Diagnostics.Metrics;
+using System.Security.Cryptography;
 using JetBrains.Annotations;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -64,6 +65,17 @@ public static class DefaultRegistration
         CoseAlgorithms.RsaesOaepSha512,
     ];
 
+    /// <summary>
+    /// The ECDH algorithms with HKDF that the COSE package implements itself, which the catalog binds to the
+    /// descriptors that name them.
+    /// </summary>
+    // See ADR-1735.
+    private static CoseEcdhHkdf[] DefaultEcdhHkdfs { get; } =
+    [
+        new("ECDH-ES+HKDF-256", HashAlgorithmName.SHA256),
+        new("ECDH-ES+HKDF-512", HashAlgorithmName.SHA512),
+    ];
+
     private static CoseKeyTypeDescriptor[] DefaultKeyTypes { get; } =
     [
         CoseKeyTypeDescriptors.Okp,
@@ -121,6 +133,7 @@ public static class DefaultRegistration
             serviceCollection.TryAddEnumerableInstances(DefaultAlgorithms);
             serviceCollection.TryAddEnumerableInstances(DefaultKeyTypes);
             serviceCollection.TryAddEnumerableInstances(DefaultCurves);
+            serviceCollection.TryAddEnumerableInstances(DefaultEcdhHkdfs);
 
             serviceCollection.TryAddSingleton<ICoseAlgorithmCatalog, DefaultCoseAlgorithmCatalog>();
             serviceCollection.TryAddSingleton<ICoseKeyTypeCatalog, DefaultCoseKeyTypeCatalog>();

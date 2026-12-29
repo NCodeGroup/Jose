@@ -38,6 +38,16 @@ public class DefaultRegistrationTests
     }
 
     [Fact]
+    public async Task AddCoseLibrary_Registered_RegistersTheEcdhHkdfAlgorithms()
+    {
+        await using var host = new CoseTestHost();
+
+        var names = host.Services.GetServices<CoseEcdhHkdf>().Select(hkdf => hkdf.Name);
+
+        Assert.Equal(["ECDH-ES+HKDF-256", "ECDH-ES+HKDF-512"], names);
+    }
+
+    [Fact]
     public async Task AddCoseLibrary_InvalidOptions_FailsValidation()
     {
         await using var host = new CoseTestHost(options => options.MaxRecipients = 0);

@@ -17,12 +17,13 @@ places in the public domain; `SpecificationExampleKeys` creates their keys from 
 Each message whose algorithms the packages implement verifies or decrypts as published with the key it names. Each
 example the packages refuse, a failure example the repository marks `"fail": true` or one whose shape the packages don't
 accept, fails with the failure code the tests name. Where the algorithm is deterministic, producing the message again
-gives the published bytes: HMAC, EdDSA, AES-GCM, AES-CCM and ChaCha20/Poly1305 with the published nonce and AES key
-wrap with the published content key. ECDH-ES with AES key wrap gives them with the published content key, IV and
-ephemeral key, which a test seam puts in place of a fresh one, and C.3.3's ECDH-SS with AES key wrap with its
-content key, IV and nonce; in both, the recipient's header map is written in the deterministic order of RFC 8949
-§4.2.1, which the tests apply to the published bytes. ECDSA, RSASSA-PSS and RSAES-OAEP draw a random value no test
-can fix, so their examples only verify or decrypt.
+gives the published bytes: HMAC, EdDSA, AES-GCM, AES-CCM and ChaCha20/Poly1305 with the published nonce and AES key wrap
+with the published content key. ECDH-ES with AES key wrap gives them with the published content key, IV and ephemeral
+key, which a test seam puts in place of a fresh one, and C.3.3's ECDH-SS with AES key wrap with its content key, IV and
+nonce; in both, the recipient's header map is written in the deterministic order of RFC 8949 §4.2.1, which the tests
+apply to the published bytes. An ECDH-SS file of AES key wrap gives every byte but two: the packages add a PartyU nonce,
+which the file lacks, and that nonce changes the wrapped content key. ECDSA, RSASSA-PSS and RSAES-OAEP draw a random
+value no test can fix, so their examples only verify or decrypt.
 
 ## Sources
 
@@ -132,13 +133,15 @@ can fix, so their examples only verify or decrypt.
     HKDF-256, not HKDF-512. The P-521 files name the recipient key `meriadoc.brandybuck@buckland.example` while their
     files give the P-521 key `bilbo.baggins@hobbiton.example`, so the tests give that key the identifier its message
     names.
-  - `ecdh-wrap-examples`: every file, `p256-wrap-128-01.json` to `p521-ss-wrap-256-03.json`, as `CoseWgP256Wrap12801`
-    to `CoseWgP521SsWrap25603`, in `EcdhWrapSpecificationExampleTests`. The `-01` and `-02` files are `COSE_Encrypt`
-    and decrypt; the `-03` files are `COSE_Mac` and verify. Each ECDH-SS file carries its sender's static key whole,
-    and the P-521 files name the recipient key `meriadoc.brandybuck@buckland.example`, as the
-    `ecdh-direct-examples` ones do. Each ECDH-ES file is written again from the content key, IV and ephemeral key
-    its `rng_stream` publishes. An ECDH-SS file isn't: it carries neither a nonce nor a salt, and the packages draw
-    a nonce for each ECDH-SS recipient that has neither (ADR-1742 decision 2).
+  - `ecdh-wrap-examples`: every file, `p256-wrap-128-01.json` to `p521-ss-wrap-256-03.json`, as `CoseWgP256Wrap12801` to
+    `CoseWgP521SsWrap25603`, in `EcdhWrapSpecificationExampleTests`. The `-01` and `-02` files are `COSE_Encrypt` and
+    decrypt; the `-03` files are `COSE_Mac` and verify. Each ECDH-SS file carries its sender's static key whole, and the
+    P-521 files name the recipient key `meriadoc.brandybuck@buckland.example`, as the `ecdh-direct-examples` ones do.
+    Each ECDH-ES file is written again from the content key, IV and ephemeral key its `rng_stream` publishes. Each
+    ECDH-SS file is written again from the content key and IV its `rng_stream` publishes and the sender key it carries,
+    and matches in every byte but two parts: the packages add a PartyU nonce to each ECDH-SS recipient that has neither
+    a nonce nor a salt (ADR-1743 decision 5), which the file lacks, and that nonce changes the key-encryption key, so
+    the wrapped content key differs (ADR-1747).
   - `X25519-tests`: `x25519-hkdf-256-direct.json` and `x25519-ss-hkdf-256-direct.json` as `CoseWgX25519HkdfDirect`
     and `CoseWgX25519SsHkdfDirect`, in `EcdhSpecificationExampleTests`. The second names its sender's static key
     `X25519-alice` by its key id, so it decrypts with that sender key and fails with `decryption_failed` without it.

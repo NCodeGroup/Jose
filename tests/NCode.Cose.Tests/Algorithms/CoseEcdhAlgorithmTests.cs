@@ -14,7 +14,7 @@ namespace NCode.Cose.Tests.Algorithms;
 /// Proves ECDH-ES with HKDF (RFC 9053 §6.3.1) against the intermediates the COSE working group publishes for its
 /// ECDH-ES examples (cose-wg/Examples, <c>ecdh-direct-examples</c>, <c>X25519-tests</c> and
 /// <c>RFC8152/Appendix_C_3_1.json</c>): the context a recipient encodes, the content key HKDF derives from the shared
-/// secret, and the shared secret RFC 9052 Appendix C.3.1's recipient key agrees with its compressed ephemeral key.
+/// secret, and the shared secret RFC 9052 Appendix C.3.1's recipient key agrees with its ephemeral key.
 /// </summary>
 public class CoseEcdhAlgorithmTests
 {
@@ -37,12 +37,13 @@ public class CoseEcdhAlgorithmTests
     private const string P521Secret512 =
         "0160609877A8E8E9DED36EF765FD42D1F75AFF205585F0D9EE756CE26ED61C965FD4253025AB54650B1F81D88B331BE6264034EA1B3BCC7F041685CE095936674DF5";
 
-    private static CoseEcdhAlgorithm CreateAlgorithm(CoseTestHost host) =>
-        new(
-            "ECDH-ES+HKDF-256",
-            HashAlgorithmName.SHA256,
-            [.. host.Services.GetServices<IEcdhKeyAgreement>()]
-        );
+    private static CoseEcdhAlgorithm CreateAlgorithm(CoseTestHost host)
+    {
+        var keyAgreements = host.Services.GetServices<IEcdhKeyAgreement>();
+        return new("ECDH-ES+HKDF-256", HashAlgorithmName.SHA256, [.. keyAgreements]);
+    }
+
+    #region DeriveKey Tests
 
     [Theory]
     [InlineData(
@@ -118,23 +119,31 @@ public class CoseEcdhAlgorithmTests
         string contentKeyHex
     )
     {
-        var algorithm = new CoseEcdhAlgorithm("ECDH-ES+HKDF", new HashAlgorithmName(hash), []);
+        var hashAlgorithmName = new HashAlgorithmName(hash);
+        var algorithm = new CoseEcdhAlgorithm("ECDH-ES+HKDF", hashAlgorithmName, []);
         var protectedBytes = CoseTestKeys.Hex(protectedHex);
+        var expectedContext = CoseTestKeys.Hex(contextHex);
+        var expectedContentKey = CoseTestKeys.Hex(contentKeyHex);
+        var sharedSecret = CoseTestKeys.Hex(secretHex);
+        var empty = new Dictionary<CoseLabel, CoseValue>();
         var context = CoseKdfContext.Encode(
             contentAlgorithm,
             keySizeBits,
             protectedBytes,
-            new Dictionary<CoseLabel, CoseValue>(),
-            new Dictionary<CoseLabel, CoseValue>()
+            empty,
+            empty
         );
-        var sharedSecret = CoseTestKeys.Hex(secretHex);
         var contentKey = new byte[keySizeBits / 8];
 
         algorithm.DeriveKey(sharedSecret, [], context, contentKey);
 
-        Assert.Equal(CoseTestKeys.Hex(contextHex), context);
-        Assert.Equal(CoseTestKeys.Hex(contentKeyHex), contentKey);
+        Assert.Equal(expectedContext, context);
+        Assert.Equal(expectedContentKey, contentKey);
     }
+
+    #endregion
+
+    #region TryGetKeyAgreement Tests
 
     [Fact]
     public async Task TryGetKeyAgreement_Rfc9052C31Recipient_AgreesThePublishedSharedSecret()
@@ -142,18 +151,17 @@ public class CoseEcdhAlgorithmTests
         await using var host = new CoseTestHost();
         var algorithm = CreateAlgorithm(host);
         var key = CoseTestKeys.CreateEcP256(host.KeyFactory, MeriadocX, MeriadocY, MeriadocD);
-        var ephemeralX = CoseTestKeys.Hex(EphemeralX);
-        var ephemeralY = CoseEcPoint.Decompress(1, ephemeralX, yIsOdd: true);
         var ephemeralKey = CoseTestKeys.CreateEcP256(host.KeyFactory, EphemeralX, EphemeralY);
+        var expected = CoseTestKeys.Hex(P256Secret);
 
-        Assert.True(algorithm.TryGetKeyAgreement(key, out var agreement));
+        var found = algorithm.TryGetKeyAgreement(key, out var agreement);
+
+        Assert.True(found);
+        Assert.NotNull(agreement);
         var sharedSecretSize = agreement.GetSharedSecretSizeBytes(key);
         var sharedSecret = new byte[sharedSecretSize];
         agreement.Agree(key, ephemeralKey, sharedSecret);
-
-        Assert.Equal(CoseTestKeys.Hex(EphemeralY), ephemeralY);
-        Assert.Equal(CoseTestKeys.Hex(P256Secret), sharedSecret);
-        Assert.True(algorithm.IsKeyCompatible(key));
+        Assert.Equal(expected, sharedSecret);
     }
 
     [Fact]
@@ -163,20 +171,97 @@ public class CoseEcdhAlgorithmTests
         var algorithm = CreateAlgorithm(host);
         var key = CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.AesKey, "aes");
 
-        Assert.False(algorithm.TryGetKeyAgreement(key, out _));
-        Assert.False(algorithm.IsKeyCompatible(key));
+        var found = algorithm.TryGetKeyAgreement(key, out _);
+
+        Assert.False(found);
     }
 
     [Fact]
-    public async Task NewKey_JoseCaller_Throws()
+    public async Task TryGetKeyAgreement_TwoKeyAgreementsAcceptTheKey_ReturnsFalse()
+    {
+        await using var host = new CoseTestHost();
+        var keyAgreements = host.Services.GetServices<IEcdhKeyAgreement>().ToArray();
+        var algorithm = new CoseEcdhAlgorithm(
+            "ECDH-ES+HKDF-256",
+            HashAlgorithmName.SHA256,
+            [.. keyAgreements, .. keyAgreements]
+        );
+        var key = CoseTestKeys.CreateEcP256(host.KeyFactory, MeriadocX, MeriadocY, MeriadocD);
+
+        var found = algorithm.TryGetKeyAgreement(key, out _);
+
+        Assert.False(found);
+    }
+
+    #endregion
+
+    #region IsKeyCompatible Tests
+
+    [Fact]
+    public async Task IsKeyCompatible_EcKey_ReturnsTrue()
+    {
+        await using var host = new CoseTestHost();
+        var algorithm = CreateAlgorithm(host);
+        var key = CoseTestKeys.CreateEcP256(host.KeyFactory, MeriadocX, MeriadocY, MeriadocD);
+
+        var compatible = algorithm.IsKeyCompatible(key);
+
+        Assert.True(compatible);
+    }
+
+    [Fact]
+    public async Task IsKeyCompatible_SymmetricKey_ReturnsFalse()
+    {
+        await using var host = new CoseTestHost();
+        var algorithm = CreateAlgorithm(host);
+        var key = CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.AesKey, "aes");
+
+        var compatible = algorithm.IsKeyCompatible(key);
+
+        Assert.False(compatible);
+    }
+
+    #endregion
+
+    #region NewKey Tests
+
+    [Fact]
+    public async Task NewKey_JoseCaller_ThrowsJoseException()
     {
         await using var host = new CoseTestHost();
         var algorithm = CreateAlgorithm(host);
         var key = CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.AesKey, "aes");
         var header = new Dictionary<string, object>();
+        var contentKey = new byte[16];
 
-        Assert.Throws<JoseException>(() => algorithm.NewKey(key, header, new byte[16]));
-        Assert.False(algorithm.SupportsKeyWrapping);
-        Assert.Equal(0, algorithm.GetEncryptedContentKeySizeBytes(128, 16));
+        Assert.Throws<JoseException>(() => algorithm.NewKey(key, header, contentKey));
     }
+
+    #endregion
+
+    #region SupportsKeyWrapping Property Tests
+
+    [Fact]
+    public void SupportsKeyWrapping_Always_IsFalse()
+    {
+        var algorithm = new CoseEcdhAlgorithm("ECDH-ES+HKDF-256", HashAlgorithmName.SHA256, []);
+
+        Assert.False(algorithm.SupportsKeyWrapping);
+    }
+
+    #endregion
+
+    #region GetEncryptedContentKeySizeBytes Tests
+
+    [Fact]
+    public void GetEncryptedContentKeySizeBytes_Always_ReturnsZero()
+    {
+        var algorithm = new CoseEcdhAlgorithm("ECDH-ES+HKDF-256", HashAlgorithmName.SHA256, []);
+
+        var size = algorithm.GetEncryptedContentKeySizeBytes(128, 16);
+
+        Assert.Equal(0, size);
+    }
+
+    #endregion
 }

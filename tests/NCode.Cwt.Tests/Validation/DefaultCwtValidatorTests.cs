@@ -48,18 +48,8 @@ public class DefaultCwtValidatorTests
     ) => await host.Validator.ValidateAsync(token, parameters, cancellationToken);
 
     /// <summary>
-    /// The Base IV of the Partial IV tests: the 12-byte nonce size of <c>A128GCM</c>.
-    /// </summary>
-    private const string BaseIv = "89F52F65A1C5809300000000";
-
-    /// <summary>
-    /// The Partial IV of the Partial IV tests.
-    /// </summary>
-    private const string PartialIv = "61A7";
-
-    /// <summary>
-    /// Issues a token that the ES256 key signs and an <c>A128GCM</c> key encrypts under <see cref="PartialIv"/> and
-    /// <see cref="BaseIv"/>.
+    /// Issues a token that the ES256 key signs and an <c>A128GCM</c> key encrypts under
+    /// <see cref="CwtTestHost.PartialIv"/> and <see cref="CwtTestHost.BaseIv"/>.
     /// </summary>
     private static ValueTask<byte[]> IssuePartialIvAsync(
         CwtTestHost host,
@@ -76,8 +66,8 @@ public class DefaultCwtValidatorTests
                 Audiences = [Audience],
                 ExpiresAt = issuance.ExpiresAt,
                 EncryptionCredentials = new CoseCredentials(key, CoseAlgorithms.A128Gcm),
-                EncryptionBaseIv = CwtTestHost.Hex(BaseIv),
-                EncryptionPartialIv = CwtTestHost.Hex(PartialIv),
+                EncryptionBaseIv = CwtTestHost.Hex(CwtTestHost.BaseIv),
+                EncryptionPartialIv = CwtTestHost.Hex(CwtTestHost.PartialIv),
             },
             cancellationToken
         );
@@ -859,7 +849,7 @@ public class DefaultCwtValidatorTests
         var accepted = await ValidateAsync(
             host,
             token,
-            PartialIvParameters(host, key, CwtTestHost.Hex(BaseIv)),
+            PartialIvParameters(host, key, CwtTestHost.Hex(CwtTestHost.BaseIv)),
             CancellationToken.None
         );
 

@@ -31,6 +31,16 @@ public sealed class CwtTestHost : IAsyncDisposable
         "403697DE87AF64611C1D32A05DAB0FE1FCB715A86AB435F1EC99192D79569388";
     public const string AesKey = "849B57219DAE48DE646D07DBB533566E";
 
+    /// <summary>
+    /// The Base IV of the Partial IV tests: the 12-byte nonce size of <c>A128GCM</c>.
+    /// </summary>
+    public const string BaseIv = "89F52F65A1C5809300000000";
+
+    /// <summary>
+    /// The Partial IV of the Partial IV tests.
+    /// </summary>
+    public const string PartialIv = "61A7";
+
     public static DateTimeOffset StartTime { get; } = new(2026, 6, 15, 12, 0, 0, TimeSpan.Zero);
 
     public CwtTestHost(

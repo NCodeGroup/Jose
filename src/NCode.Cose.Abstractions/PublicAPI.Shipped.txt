@@ -24,6 +24,8 @@ const NCode.Cose.Algorithms.CoseAlgorithmIdentifiers.EcdhEsHkdf512 = -26 -> int
 const NCode.Cose.Algorithms.CoseAlgorithmIdentifiers.EcdhSsA128Kw = -32 -> int
 const NCode.Cose.Algorithms.CoseAlgorithmIdentifiers.EcdhSsA192Kw = -33 -> int
 const NCode.Cose.Algorithms.CoseAlgorithmIdentifiers.EcdhSsA256Kw = -34 -> int
+const NCode.Cose.Algorithms.CoseAlgorithmIdentifiers.EcdhSsHkdf256 = -27 -> int
+const NCode.Cose.Algorithms.CoseAlgorithmIdentifiers.EcdhSsHkdf512 = -28 -> int
 const NCode.Cose.Algorithms.CoseAlgorithmIdentifiers.Ed25519 = -19 -> int
 const NCode.Cose.Algorithms.CoseAlgorithmIdentifiers.Ed448 = -53 -> int
 const NCode.Cose.Algorithms.CoseAlgorithmIdentifiers.EdDsa = -8 -> int
@@ -86,6 +88,8 @@ const NCode.Cose.CoseHeaderLabels.PartyVIdentity = -24 -> long
 const NCode.Cose.CoseHeaderLabels.PartyVNonce = -25 -> long
 const NCode.Cose.CoseHeaderLabels.PartyVOther = -26 -> long
 const NCode.Cose.CoseHeaderLabels.Salt = -20 -> long
+const NCode.Cose.CoseHeaderLabels.StaticKey = -2 -> long
+const NCode.Cose.CoseHeaderLabels.StaticKeyId = -3 -> long
 const NCode.Cose.CoseHeaderLabels.Type = 16 -> long
 const NCode.Cose.CoseHeaderLabels.X509Bag = 32 -> long
 const NCode.Cose.CoseHeaderLabels.X509Chain = 33 -> long
@@ -243,6 +247,8 @@ NCode.Cose.CoseDecryptionParameters.ExternalAad.get -> System.ReadOnlyMemory<byt
 NCode.Cose.CoseDecryptionParameters.ExternalAad.init -> void
 NCode.Cose.CoseDecryptionParameters.Keys.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Secrets.Keys.SecretKey!>!
 NCode.Cose.CoseDecryptionParameters.Keys.init -> void
+NCode.Cose.CoseDecryptionParameters.SenderKeys.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Secrets.Keys.SecretKey!>!
+NCode.Cose.CoseDecryptionParameters.SenderKeys.init -> void
 NCode.Cose.CoseDecryptionParameters.UnderstoodCriticalHeaders.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Cose.CoseLabel>!
 NCode.Cose.CoseDecryptionParameters.UnderstoodCriticalHeaders.init -> void
 NCode.Cose.CoseDecryptionParameters.UntaggedMessageType.get -> NCode.Cose.CoseMessageType?
@@ -329,6 +335,8 @@ NCode.Cose.CoseOptions.MaxSignatures.set -> void
 NCode.Cose.CoseRecipient
 NCode.Cose.CoseRecipient.CoseRecipient(NCode.Cose.CoseCredentials! credentials) -> void
 NCode.Cose.CoseRecipient.Credentials.get -> NCode.Cose.CoseCredentials!
+NCode.Cose.CoseRecipient.SenderKey.get -> NCode.Secrets.Keys.SecretKey?
+NCode.Cose.CoseRecipient.SenderKey.init -> void
 NCode.Cose.CoseRecipient.UnprotectedHeaders.get -> System.Collections.Generic.IReadOnlyDictionary<NCode.Cose.CoseLabel, NCode.Cose.CoseValue!>!
 NCode.Cose.CoseRecipient.UnprotectedHeaders.init -> void
 NCode.Cose.CoseRecipients
@@ -365,6 +373,8 @@ NCode.Cose.CoseVerificationParameters.ExternalAad.get -> System.ReadOnlyMemory<b
 NCode.Cose.CoseVerificationParameters.ExternalAad.init -> void
 NCode.Cose.CoseVerificationParameters.Keys.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Secrets.Keys.SecretKey!>!
 NCode.Cose.CoseVerificationParameters.Keys.init -> void
+NCode.Cose.CoseVerificationParameters.SenderKeys.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Secrets.Keys.SecretKey!>!
+NCode.Cose.CoseVerificationParameters.SenderKeys.init -> void
 NCode.Cose.CoseVerificationParameters.UnderstoodCriticalHeaders.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Cose.CoseLabel>!
 NCode.Cose.CoseVerificationParameters.UnderstoodCriticalHeaders.init -> void
 NCode.Cose.CoseVerificationParameters.UntaggedMessageType.get -> NCode.Cose.CoseMessageType?
@@ -493,6 +503,8 @@ static NCode.Cose.Algorithms.CoseAlgorithms.ChaCha20Poly1305.get -> NCode.Cose.A
 static NCode.Cose.Algorithms.CoseAlgorithms.Direct.get -> NCode.Cose.Algorithms.CoseAlgorithm!
 static NCode.Cose.Algorithms.CoseAlgorithms.EcdhEsHkdf256.get -> NCode.Cose.Algorithms.CoseAlgorithm!
 static NCode.Cose.Algorithms.CoseAlgorithms.EcdhEsHkdf512.get -> NCode.Cose.Algorithms.CoseAlgorithm!
+static NCode.Cose.Algorithms.CoseAlgorithms.EcdhSsHkdf256.get -> NCode.Cose.Algorithms.CoseAlgorithm!
+static NCode.Cose.Algorithms.CoseAlgorithms.EcdhSsHkdf512.get -> NCode.Cose.Algorithms.CoseAlgorithm!
 static NCode.Cose.Algorithms.CoseAlgorithms.Ed25519.get -> NCode.Cose.Algorithms.CoseAlgorithm!
 static NCode.Cose.Algorithms.CoseAlgorithms.Ed448.get -> NCode.Cose.Algorithms.CoseAlgorithm!
 static NCode.Cose.Algorithms.CoseAlgorithms.EdDsa.get -> NCode.Cose.Algorithms.CoseAlgorithm!

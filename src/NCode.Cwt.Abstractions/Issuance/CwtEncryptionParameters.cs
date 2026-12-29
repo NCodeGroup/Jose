@@ -28,6 +28,7 @@ public sealed class CwtEncryptionParameters
     /// <summary>
     /// Gets the Base IV (RFC 9052 §3.1) of the encryption layer, whose nonce <see cref="PartialIv"/> makes: exactly
     /// the nonce size of its content encryption algorithm. It is set together with <see cref="PartialIv"/>.
+    /// <c>null</c>, the default, encrypts with a random <c>IV</c>.
     /// </summary>
     // See ADR-1741 decision 2.
     public ReadOnlyMemory<byte>? BaseIv { get; init; }
@@ -36,6 +37,7 @@ public sealed class CwtEncryptionParameters
     /// Gets the Partial IV (RFC 9052 §3.1) that the encryption layer carries instead of a random <c>IV</c>: one byte to
     /// the nonce size, left-padded with zeros and XORed with <see cref="BaseIv"/> to make the nonce. One Partial IV is
     /// never used twice under one key and Base IV.
+    /// <c>null</c>, the default, encrypts with a random <c>IV</c>.
     /// </summary>
     // See ADR-1741 decision 2.
     public ReadOnlyMemory<byte>? PartialIv { get; init; }

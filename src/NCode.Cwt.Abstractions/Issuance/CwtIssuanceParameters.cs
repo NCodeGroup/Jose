@@ -118,6 +118,7 @@ public sealed class CwtIssuanceParameters
     /// makes: exactly the nonce size of its content encryption algorithm. It is set together with
     /// <see cref="EncryptionPartialIv"/>, and only for a token that <see cref="EncryptionCredentials"/> or
     /// <see cref="EncryptionRecipients"/> encrypts.
+    /// <c>null</c>, the default, encrypts with a random <c>IV</c>.
     /// </summary>
     // See ADR-1741 decisions 2 and 3.
     public ReadOnlyMemory<byte>? EncryptionBaseIv { get; init; }
@@ -126,6 +127,7 @@ public sealed class CwtIssuanceParameters
     /// Gets the Partial IV (RFC 9052 §3.1) that the token's encryption layer carries instead of a random <c>IV</c>: one
     /// byte to the nonce size, left-padded with zeros and XORed with <see cref="EncryptionBaseIv"/> to make the nonce.
     /// One Partial IV is never used twice under one key and Base IV.
+    /// <c>null</c>, the default, encrypts with a random <c>IV</c>.
     /// </summary>
     // See ADR-1741 decisions 2 and 3.
     public ReadOnlyMemory<byte>? EncryptionPartialIv { get; init; }

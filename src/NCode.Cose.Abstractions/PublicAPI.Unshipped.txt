@@ -1,3 +1,1 @@
 #nullable enable
-static NCode.Cose.Algorithms.CoseAlgorithms.EcdhEsHkdf256.get -> NCode.Cose.Algorithms.CoseAlgorithm!
-static NCode.Cose.Algorithms.CoseAlgorithms.EcdhEsHkdf512.get -> NCode.Cose.Algorithms.CoseAlgorithm!

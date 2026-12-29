@@ -145,7 +145,10 @@ internal class DefaultCoseKeyConverter(
 
         var keyId = ReadKeyId(map);
         var joseAlgorithm = ReadJoseAlgorithm(map);
-        var use = ReadSymmetricUse(map);
+        string? use = null;
+        if (map.TryGetValue(CoseKeyParameterLabels.KeyOperations, out var operationsValue))
+            use = ReadKeyOperationsUse(operationsValue, true, null);
+
         var baseIv = ReadBaseIv(map);
 
         var keyMetadata = new KeyMetadata
@@ -159,17 +162,20 @@ internal class DefaultCoseKeyConverter(
     }
 
     /// <summary>
-    /// Reads the <c>key_ops</c> of a symmetric COSE_Key as the key's use: <c>sig</c> for the sign, verify and MAC
-    /// operations, and <c>enc</c> for the encrypt, wrap and derive operations (RFC 9052 §7.1).
+    /// Reads the <c>key_ops</c> of a COSE_Key as the key's use: <c>sig</c> for the sign, verify and, for a symmetric key,
+    /// MAC operations, and <c>enc</c> for the encrypt, wrap and derive operations (RFC 9052 §7.1).
     /// </summary>
-    /// <param name="map">The COSE_Key map.</param>
-    /// <returns>The key's use, or <c>null</c> when the map has no <c>key_ops</c>.</returns>
+    /// <param name="operationsValue">The <c>key_ops</c> value.</param>
+    /// <param name="isSymmetric">Whether the key is symmetric, which admits the MAC operations.</param>
+    /// <param name="jwkOperations">Receives the JWK names of the operations when the key is not symmetric, or is <c>null</c>.</param>
+    /// <returns>The key's use.</returns>
     /// <exception cref="CoseException">The <c>key_ops</c> are not an array of known operations of one use.</exception>
-    private static string? ReadSymmetricUse(IReadOnlyDictionary<CoseLabel, CoseValue> map)
+    private static string ReadKeyOperationsUse(
+        CoseValue operationsValue,
+        bool isSymmetric,
+        List<string>? jwkOperations
+    )
     {
-        if (!map.TryGetValue(CoseKeyParameterLabels.KeyOperations, out var operationsValue))
-            return null;
-
         if (!operationsValue.TryGetArray(out var elements))
             throw InvalidKey("The key operations of the COSE_Key are not an array.");
 
@@ -183,25 +189,61 @@ internal class DefaultCoseKeyConverter(
             if (!element.TryGetInt64(out var operation))
                 throw InvalidKey("A key operation of the COSE_Key is not an integer.");
 
+            string? jwkOperation;
+            bool isSignature;
             switch (operation)
             {
-                case CoseKeyOperations.Sign
-                or CoseKeyOperations.Verify
-                or CoseKeyOperations.MacCreate
-                or CoseKeyOperations.MacVerify:
-                    usesSignature = true;
+                case CoseKeyOperations.Sign:
+                    jwkOperation = JsonWebKeyOperations.Sign;
+                    isSignature = true;
                     break;
-                case CoseKeyOperations.Encrypt
-                or CoseKeyOperations.Decrypt
-                or CoseKeyOperations.WrapKey
-                or CoseKeyOperations.UnwrapKey
-                or CoseKeyOperations.DeriveKey
-                or CoseKeyOperations.DeriveBits:
-                    usesEncryption = true;
+                case CoseKeyOperations.Verify:
+                    jwkOperation = JsonWebKeyOperations.Verify;
+                    isSignature = true;
+                    break;
+                case CoseKeyOperations.Encrypt:
+                    jwkOperation = JsonWebKeyOperations.Encrypt;
+                    isSignature = false;
+                    break;
+                case CoseKeyOperations.Decrypt:
+                    jwkOperation = JsonWebKeyOperations.Decrypt;
+                    isSignature = false;
+                    break;
+                case CoseKeyOperations.WrapKey:
+                    jwkOperation = JsonWebKeyOperations.WrapKey;
+                    isSignature = false;
+                    break;
+                case CoseKeyOperations.UnwrapKey:
+                    jwkOperation = JsonWebKeyOperations.UnwrapKey;
+                    isSignature = false;
+                    break;
+                case CoseKeyOperations.DeriveKey:
+                    jwkOperation = JsonWebKeyOperations.DeriveKey;
+                    isSignature = false;
+                    break;
+                case CoseKeyOperations.DeriveBits:
+                    jwkOperation = JsonWebKeyOperations.DeriveBits;
+                    isSignature = false;
+                    break;
+                case CoseKeyOperations.MacCreate or CoseKeyOperations.MacVerify when isSymmetric:
+                    jwkOperation = null;
+                    isSignature = true;
                     break;
                 default:
-                    throw InvalidKey("A key operation of the COSE_Key is not registered.");
+                    throw InvalidKey(
+                        isSymmetric
+                            ? "A key operation of the COSE_Key is not registered."
+                            : "A key operation of the COSE_Key is not valid for a public key."
+                    );
             }
+
+            if (isSignature)
+                usesSignature = true;
+            else
+                usesEncryption = true;
+
+            if (jwkOperation is not null)
+                jwkOperations?.Add(jwkOperation);
         }
 
         if (usesSignature && usesEncryption)
@@ -433,12 +475,12 @@ internal class DefaultCoseKeyConverter(
         var keyId = ReadKeyId(map);
         var joseAlgorithm = ReadJoseAlgorithm(map);
 
-        string[]? keyOperations = null;
+        List<string>? keyOperations = null;
         string? use = null;
         if (map.TryGetValue(CoseKeyParameterLabels.KeyOperations, out var opsValue))
         {
-            keyOperations = ReadKeyOperations(opsValue);
-            use = ResolveUse(keyOperations);
+            keyOperations = [];
+            use = ReadKeyOperationsUse(opsValue, false, keyOperations);
         }
 
         if (map.ContainsKey(CoseKeyParameterLabels.BaseIv))
@@ -506,37 +548,6 @@ internal class DefaultCoseKeyConverter(
         return Import(members, keyId, joseAlgorithm, use);
     }
 
-    private static string[] ReadKeyOperations(CoseValue value)
-    {
-        if (!value.TryGetArray(out var elements))
-            throw InvalidKey("The key operations of the COSE_Key are not an array.");
-
-        var operations = new List<string>(elements.Count);
-        foreach (var element in elements)
-        {
-            if (!element.TryGetInt64(out var operation))
-                throw InvalidKey("A key operation of the COSE_Key is not an integer.");
-
-            var operationName = operation switch
-            {
-                CoseKeyOperations.Sign => JsonWebKeyOperations.Sign,
-                CoseKeyOperations.Verify => JsonWebKeyOperations.Verify,
-                CoseKeyOperations.Encrypt => JsonWebKeyOperations.Encrypt,
-                CoseKeyOperations.Decrypt => JsonWebKeyOperations.Decrypt,
-                CoseKeyOperations.WrapKey => JsonWebKeyOperations.WrapKey,
-                CoseKeyOperations.UnwrapKey => JsonWebKeyOperations.UnwrapKey,
-                CoseKeyOperations.DeriveKey => JsonWebKeyOperations.DeriveKey,
-                CoseKeyOperations.DeriveBits => JsonWebKeyOperations.DeriveBits,
-                _ => throw InvalidKey(
-                    "A key operation of the COSE_Key is not valid for a public key."
-                ),
-            };
-            operations.Add(operationName);
-        }
-
-        return [.. operations];
-    }
-
     private SecretKey Import(JsonObject members, string? keyId, string? joseAlgorithm, string? use)
     {
         var element = JsonSerializer.SerializeToElement(
@@ -569,30 +580,5 @@ internal class DefaultCoseKeyConverter(
             ),
             _ => InvalidKey("The COSE_Key cannot be imported as a public key.", result.Exception),
         };
-    }
-
-    // ReadKeyOperations admits only the eight registered operations: sign and verify are signature operations, and the
-    // other six are encryption operations (RFC 9052 §7.1, RFC 7517 §4.3).
-    private static string ResolveUse(string[] keyOperations)
-    {
-        if (keyOperations.Length == 0)
-            throw InvalidKey("The key operations of the COSE_Key name no operation.");
-
-        var usesSignature = false;
-        var usesEncryption = false;
-        foreach (var operation in keyOperations)
-        {
-            if (operation is JsonWebKeyOperations.Sign or JsonWebKeyOperations.Verify)
-                usesSignature = true;
-            else
-                usesEncryption = true;
-        }
-
-        if (usesSignature && usesEncryption)
-            throw InvalidKey(
-                "The key operations of the COSE_Key combine signature and encryption operations."
-            );
-
-        return usesSignature ? SecretKeyUses.Signature : SecretKeyUses.Encryption;
     }
 }

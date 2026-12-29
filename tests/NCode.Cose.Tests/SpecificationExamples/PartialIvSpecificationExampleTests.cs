@@ -41,6 +41,8 @@ public sealed class PartialIvSpecificationExampleTests
     /// A symmetric COSE_Key of the key <c>our-secret</c> of <c>aes-gcm-05.json</c>: <c>kty</c> 4 (Symmetric), the
     /// <c>kid</c> <c>our-secret</c>, the key value <c>k</c> and <c>Base IV</c> <see cref="AesGcmBaseIv"/>.
     /// </summary>
+    // Hand-assembled from the our-secret key and the Base IV of the cose-wg aes-gcm-05.json example; the example
+    // publishes no COSE_Key encoding.
     private const string OurSecretCoseKey =
         "A4"
         + "0104"

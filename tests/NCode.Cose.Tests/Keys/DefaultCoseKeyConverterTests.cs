@@ -20,6 +20,16 @@ namespace NCode.Cose.Tests.Keys;
 
 public class DefaultCoseKeyConverterTests
 {
+    /// <summary>
+    /// The Base IV of the symmetric COSE_Key the tests read.
+    /// </summary>
+    private const string SymmetricBaseIv = "89F52F65A1C5809300000000";
+
+    /// <summary>
+    /// The label of the <c>k</c> parameter, which holds the key value of a symmetric COSE_Key (RFC 9053 §6.1).
+    /// </summary>
+    private const int SymmetricKeyValueLabel = -1;
+
     private static ServiceProvider Provider { get; } = CreateProvider();
 
     private static ServiceProvider CreateProvider()
@@ -772,16 +782,6 @@ public class DefaultCoseKeyConverterTests
     #region ReadSymmetricKey Tests
 
     /// <summary>
-    /// The Base IV of the symmetric COSE_Key the tests read.
-    /// </summary>
-    private const string SymmetricBaseIv = "89F52F65A1C5809300000000";
-
-    /// <summary>
-    /// The label of the <c>k</c> parameter, which holds the key value of a symmetric COSE_Key (RFC 9053 §6.1).
-    /// </summary>
-    private const int SymmetricKeyValueLabel = -1;
-
-    /// <summary>
     /// Encodes a symmetric COSE_Key that holds <see cref="CoseTestKeys.AesKey"/>, the <c>kid</c> <c>11</c> and
     /// <see cref="SymmetricBaseIv"/>, after <paramref name="customize"/> changes its parameters.
     /// </summary>
@@ -823,7 +823,6 @@ public class DefaultCoseKeyConverterTests
         var encoded = SymmetricMap(map => map.Remove(CoseKeyParameterLabels.BaseIv));
 
         var symmetricKey = converter.ReadSymmetricKey(encoded);
-        var secretKey = symmetricKey.SecretKey;
 
         Assert.Null(symmetricKey.BaseIv);
     }
@@ -835,11 +834,20 @@ public class DefaultCoseKeyConverterTests
         var encoded = SymmetricMap();
 
         var symmetricKey = converter.ReadSymmetricKey(encoded);
-        var secretKey = symmetricKey.SecretKey;
         Array.Clear(encoded);
 
         Assert.NotNull(symmetricKey.BaseIv);
         Assert.Equal(Bytes(SymmetricBaseIv), symmetricKey.BaseIv.Value.ToArray());
+    }
+
+    [Fact]
+    public void ReadSymmetricKey_NoKeyOperations_LeavesUseNull()
+    {
+        var converter = CreateConverter();
+
+        var symmetricKey = converter.ReadSymmetricKey(SymmetricMap());
+
+        Assert.Null(symmetricKey.SecretKey.Metadata.Use);
     }
 
     [Fact]
@@ -963,6 +971,20 @@ public class DefaultCoseKeyConverterTests
     {
         var converter = CreateConverter();
         var encoded = SymmetricMap(map => map[SymmetricKeyValueLabel] = Bstr(""));
+
+        Assert.Equal(
+            CoseFailureCodes.InvalidKey,
+            FailureCodeOf(() => converter.ReadSymmetricKey(encoded))
+        );
+    }
+
+    [Fact]
+    public void ReadSymmetricKey_TextKeyValue_ThrowsInvalidKey()
+    {
+        var converter = CreateConverter();
+        var encoded = SymmetricMap(map =>
+            map[SymmetricKeyValueLabel] = CoseValue.FromTextString("secret")
+        );
 
         Assert.Equal(
             CoseFailureCodes.InvalidKey,

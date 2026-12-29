@@ -778,6 +778,13 @@ public static class CoseVectors
         "D08343A10101A1064261A75824D3D893DFF22BDCF09A58CBBE701371AEE31EE0AA1FB354A7BEF25EC872041D38623DC1B2";
 
     /// <summary>
+    /// RFC 9052 Appendix C.4.2: a <c>COSE_Encrypt0</c> encrypted with AES-CCM-16-64-128 by key <c>our-secret2</c>,
+    /// whose nonce is a Partial IV.
+    /// </summary>
+    public const string Rfc9052C42Encrypt0 =
+        "D08343A1010AA1064261A7581C252A8911D465C125B6764739700F0141ED09192DE139E053BD09ABCA";
+
+    /// <summary>
     /// The cose-wg Examples <c>aes-wrap-examples/aes-wrap-128-05.json</c> message: a <c>COSE_Encrypt</c> encrypted with
     /// A192GCM, whose key is wrapped with A128KW by key <c>our-secret</c>.
     /// </summary>

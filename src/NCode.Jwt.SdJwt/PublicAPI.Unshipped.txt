@@ -1,1 +1,2 @@
 #nullable enable
+[NCJEXP0002]NCode.Jwt.SdJwt.Verification.SdJwtVerificationResult.IsStatusUnavailable.get -> bool

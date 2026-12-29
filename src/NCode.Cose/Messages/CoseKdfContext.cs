@@ -101,6 +101,13 @@ internal static class CoseKdfContext
         return salt;
     }
 
+    /// <summary>
+    /// Writes a PartyU or PartyV value as it is encoded, or as null when the recipient carries none.
+    /// </summary>
+    /// <param name="writer">The writer of the context.</param>
+    /// <param name="value">The value, or <c>null</c>.</param>
+    /// <param name="allowInteger">Whether the value may be an integer, as a nonce may.</param>
+    /// <exception cref="CoseException">The value has a type it may not have.</exception>
     private static void WriteParty(CborWriter writer, CoseValue? value, bool allowInteger)
     {
         if (value is null)

@@ -24,6 +24,9 @@ internal sealed class CoseEcdhAlgorithm(
     IReadOnlyCollection<IEcdhKeyAgreement> keyAgreements
 ) : KeyManagementAlgorithm
 {
+    /// <summary>
+    /// Gets the registered ECDH key agreements.
+    /// </summary>
     private IReadOnlyCollection<IEcdhKeyAgreement> KeyAgreements { get; } = keyAgreements;
 
     /// <inheritdoc />
@@ -128,6 +131,10 @@ internal sealed class CoseEcdhAlgorithm(
         out int bytesWritten
     ) => throw NotJose();
 
+    /// <summary>
+    /// Creates the exception a JOSE key management member throws.
+    /// </summary>
+    /// <returns>The exception.</returns>
     private JoseException NotJose() =>
         new($"The '{Name}' algorithm runs only through a COSE recipient.");
 }

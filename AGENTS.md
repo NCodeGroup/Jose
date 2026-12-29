@@ -20,6 +20,7 @@ For an agent working for someone without write access to this repository. First 
 - `.github/instructions/csharp.instructions.md` — C# conventions, from the project template and owned by this project, as the Conventions below say; read it before editing `.cs` files.
 - `.github/instructions/csharp-tests.instructions.md` — C# test conventions, from the project template; read it too before editing a test project's `.cs` files.
 - @.github/instructions/csharp-production.instructions.md — NCode.Jose's own C# conventions for production code under `src/`, such as parsing a date or time string only through `NCode.Jose.Json.DateCoercion`; read it too before editing a `.cs` file there.
+- @.github/instructions/csharp-tests-project.instructions.md — NCode.Jose's own C# conventions for test code under `tests/`, such as a test may nest a call in another call's arguments; read it too before editing a test `.cs` file.
 - `docs/decisions/` — this project's architecture decision records, and in `project-template/` the template's; read the ones a change touches before deciding otherwise.
 - Project instruction files: add one line for each, `@<path> — what it covers`.
 

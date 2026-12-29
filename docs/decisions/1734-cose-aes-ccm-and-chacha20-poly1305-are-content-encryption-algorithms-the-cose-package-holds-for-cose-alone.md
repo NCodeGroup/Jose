@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-28
 - **Deciders:** NCode Group
-- **Amends:** 1409
+- **Amends:** 1409, 1691
 
 ## Context
 
@@ -27,6 +27,9 @@ collection, and binds a COSE descriptor to one when no JOSE algorithm has its na
    registered by an application with `AddCoseAlgorithm`, as HMAC 256/64 is.
 4. **Limits.** AES-CCM with a 13-byte nonce encrypts at most 65,535 bytes (RFC 9053 §4.2).
 5. **Implemented, amends ADR-1409 decision 10.** AES-CCM and ChaCha20/Poly1305 leave its list.
+6. **Not on the page's list, amends ADR-1691 decision 5.** The tests' list of what the packages leave out no longer
+   names AES-CCM or ChaCha20/Poly1305; the algorithms page lists AES-CCM with a 64-bit tag under "Registered by an
+   application".
 
 ## Options considered
 

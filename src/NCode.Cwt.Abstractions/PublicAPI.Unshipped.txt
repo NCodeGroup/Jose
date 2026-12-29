@@ -1,11 +1,1 @@
 #nullable enable
-NCode.Cwt.Issuance.CwtEncryptionParameters.BaseIv.get -> System.ReadOnlyMemory<byte>?
-NCode.Cwt.Issuance.CwtEncryptionParameters.BaseIv.init -> void
-NCode.Cwt.Issuance.CwtEncryptionParameters.PartialIv.get -> System.ReadOnlyMemory<byte>?
-NCode.Cwt.Issuance.CwtEncryptionParameters.PartialIv.init -> void
-NCode.Cwt.Issuance.CwtIssuanceParameters.EncryptionBaseIv.get -> System.ReadOnlyMemory<byte>?
-NCode.Cwt.Issuance.CwtIssuanceParameters.EncryptionBaseIv.init -> void
-NCode.Cwt.Issuance.CwtIssuanceParameters.EncryptionPartialIv.get -> System.ReadOnlyMemory<byte>?
-NCode.Cwt.Issuance.CwtIssuanceParameters.EncryptionPartialIv.init -> void
-NCode.Cwt.Validation.CwtValidationParameters.DecryptionBaseIv.get -> System.ReadOnlyMemory<byte>?
-NCode.Cwt.Validation.CwtValidationParameters.DecryptionBaseIv.init -> void

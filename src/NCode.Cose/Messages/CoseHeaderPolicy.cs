@@ -31,7 +31,8 @@ internal static class CoseHeaderPolicy
 
     /// <summary>
     /// Checks the two buckets of a received layer: disjoint, known parameters of their defined shapes, a <c>crit</c>
-    /// parameter that is protected and lists protected parameters, and no <c>Partial IV</c>.
+    /// parameter that is protected and lists protected parameters, and no layer with both an <c>IV</c> and a
+    /// <c>Partial IV</c>.
     /// </summary>
     public static void ValidateRead(
         IReadOnlyDictionary<CoseLabel, CoseValue> protectedHeaders,
@@ -50,11 +51,18 @@ internal static class CoseHeaderPolicy
         foreach (var (label, value) in unprotectedHeaders)
             ValidateShape(label, value);
 
+        // RFC 9052 §3.1; see ADR-1737 decision 1.
         if (
-            protectedHeaders.ContainsKey(CoseHeaderLabels.PartialInitializationVector)
-            || unprotectedHeaders.ContainsKey(CoseHeaderLabels.PartialInitializationVector)
+            (
+                protectedHeaders.ContainsKey(CoseHeaderLabels.InitializationVector)
+                || unprotectedHeaders.ContainsKey(CoseHeaderLabels.InitializationVector)
+            )
+            && (
+                protectedHeaders.ContainsKey(CoseHeaderLabels.PartialInitializationVector)
+                || unprotectedHeaders.ContainsKey(CoseHeaderLabels.PartialInitializationVector)
+            )
         )
-            throw Invalid("A Partial IV needs a Base IV, which this library does not support.");
+            throw Invalid("A layer carries both an IV and a Partial IV.");
 
         // RFC 9338 §2; see ADR-1655 decision 4.
         if (

@@ -202,11 +202,24 @@ public class CoseInspectTests
     }
 
     [Fact]
-    public async Task Inspect_PartialIv_ThrowsInvalidHeader()
+    public async Task Inspect_PartialIv_ReadsTheMessage()
     {
         await using var host = new CoseTestHost();
 
-        Assert.Equal(CoseFailureCodes.InvalidHeader, FailureCode(host, "D28440A10641004040"));
+        var info = host.Serializer.Inspect(Hex("D28440A10641004040"), null);
+
+        Assert.Equal(CoseMessageType.Sign1, info.MessageType);
+    }
+
+    [Fact]
+    public async Task Inspect_IvAndPartialIv_ThrowsInvalidHeader()
+    {
+        await using var host = new CoseTestHost();
+
+        Assert.Equal(
+            CoseFailureCodes.InvalidHeader,
+            FailureCode(host, "D28440A2054100064100" + "4040")
+        );
     }
 
     [Fact]

@@ -63,6 +63,21 @@ public sealed class CoseDecryptionParameters
     } = [];
 
     /// <summary>
+    /// Gets the sender keys the party accepts for an ECDH-SS recipient that names its sender's static key by its key
+    /// identifier: each one's public key agrees the shared secret with a recipient key.
+    /// </summary>
+    /// <exception cref="ArgumentNullException">The value is <see langword="null"/>.</exception>
+    public IReadOnlyCollection<SecretKey> SenderKeys
+    {
+        get;
+        init
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            field = value.ToImmutableArray();
+        }
+    } = [];
+
+    /// <summary>
     /// Gets the external additional authenticated data the message is bound to.
     /// </summary>
     public ReadOnlyMemory<byte> ExternalAad { get; init; }

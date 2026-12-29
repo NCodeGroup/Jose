@@ -286,3 +286,4 @@ records are indexed in [project-template/](project-template/README.md).
 | [ADR-1744](1744-an-invalidoperationexception-from-a-cose-recipients-key-unwrap-propagates.md) | An InvalidOperationException from a COSE recipient's key unwrap propagates (amends 1733) | Accepted |
 | [ADR-1745](1745-a-cwts-validation-parameters-pass-ecdh-ss-sender-keys-to-its-cose-layers.md) | A CWT's validation parameters pass ECDH-SS sender keys to its COSE layers (amends 1742) | Accepted |
 | [ADR-1746](1746-the-id-token-builder-takes-encryption-header-parameters-and-subject-claims.md) | The ID token builder takes encryption header parameters and subject claims (amends 1685, 1718) | Accepted |
+| [ADR-1747](1747-the-ecdh-ss-key-wrap-examples-are-written-again-through-the-existing-random-source-and-c54-is-excluded.md) | The ECDH-SS key wrap examples are written again through the existing random source, and C.5.4 is excluded | Accepted |

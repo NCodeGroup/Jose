@@ -22,7 +22,8 @@ public interface ICwtIssuer
     /// <param name="cancellationToken">A token to cancel the signing.</param>
     /// <returns>The encoded token.</returns>
     /// <exception cref="ArgumentException">A parameter is invalid, such as an additional claim that the typed members
-    /// own, or an expiration time that is not after the start of the token.</exception>
+    /// own, an expiration time that is not after the start of the token, or a Base IV or Partial IV for a token that
+    /// is not encrypted.</exception>
     ValueTask<byte[]> IssueAsync(
         CwtIssuanceParameters parameters,
         CancellationToken cancellationToken

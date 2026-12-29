@@ -160,7 +160,9 @@ internal class DefaultCwtIssuer(
         var token = EncryptMessage(
             authenticated,
             parameters.EncryptionCredentials,
-            parameters.EncryptionRecipients
+            parameters.EncryptionRecipients,
+            parameters.EncryptionBaseIv,
+            parameters.EncryptionPartialIv
         ) ?? authenticated;
 
         return parameters.WriteCwtTag ? CwtTagging.AddTag(token) : token;
@@ -448,7 +450,13 @@ internal class DefaultCwtIssuer(
                 nameof(token)
             );
 
-        var encrypted = EncryptMessage(message.Span, parameters.Credentials, parameters.Recipients)
+        var encrypted = EncryptMessage(
+            message.Span,
+            parameters.Credentials,
+            parameters.Recipients,
+            parameters.BaseIv,
+            parameters.PartialIv
+        )
             ?? throw new ArgumentException(
                 "A token is encrypted with credentials or with recipients, and neither is given.",
                 nameof(parameters)
@@ -466,16 +474,28 @@ internal class DefaultCwtIssuer(
     /// <param name="message">The encoded tagged authenticated message.</param>
     /// <param name="credentials">The credentials, or <see langword="null"/> to encrypt with the recipients.</param>
     /// <param name="recipients">The recipients, or <see langword="null"/>.</param>
+    /// <param name="baseIv">The Base IV that <paramref name="partialIv"/> makes the nonce with, or
+    /// <see langword="null"/> for a random <c>IV</c>.</param>
+    /// <param name="partialIv">The Partial IV the encryption layer carries, or <see langword="null"/> for a random
+    /// <c>IV</c>.</param>
     /// <returns>The encoded encrypted message, or <see langword="null"/> when neither credentials nor recipients are
     /// given.</returns>
-    /// <exception cref="ArgumentException">The serializer refuses the credentials or the recipients.</exception>
+    /// <exception cref="ArgumentException">The serializer refuses the credentials, the recipients, or the Base IV and
+    /// Partial IV.</exception>
     private byte[]? EncryptMessage(
         ReadOnlySpan<byte> message,
         CoseCredentials? credentials,
-        CoseRecipients? recipients
+        CoseRecipients? recipients,
+        ReadOnlyMemory<byte>? baseIv,
+        ReadOnlyMemory<byte>? partialIv
     )
     {
-        var encodingParameters = new CoseEncodingParameters();
+        // The encryption layer alone carries the Partial IV; see ADR-1741 decision 2.
+        var encodingParameters = new CoseEncodingParameters
+        {
+            BaseIv = baseIv,
+            PartialIv = partialIv,
+        };
         if (credentials is not null)
             return Serializer.EncodeEncrypt0(message, credentials, encodingParameters);
 
@@ -485,8 +505,28 @@ internal class DefaultCwtIssuer(
         return null;
     }
 
+    /// <summary>
+    /// Refuses issuance parameters that no token can honour, before anything is signed.
+    /// </summary>
+    /// <param name="parameters">The claims and the protection of the token.</param>
+    /// <exception cref="ArgumentException">The parameters are inconsistent.</exception>
     private static void Validate(CwtIssuanceParameters parameters)
     {
+        // A Base IV or Partial IV with no encryption layer to carry it is refused, not ignored; see ADR-1741
+        // decision 3.
+        if (
+            parameters.EncryptionCredentials is null
+            && parameters.EncryptionRecipients is null
+            && (
+                parameters.EncryptionBaseIv is not null
+                || parameters.EncryptionPartialIv is not null
+            )
+        )
+            throw new ArgumentException(
+                "A Base IV or a Partial IV is given to a token that is not encrypted.",
+                nameof(parameters)
+            );
+
         if (
             parameters.Credentials.Algorithm.Kind
             is not (CoseAlgorithmKind.Signature or CoseAlgorithmKind.Mac)

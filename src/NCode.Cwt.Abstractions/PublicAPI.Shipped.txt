@@ -102,9 +102,13 @@ NCode.Cwt.Issuance.CwtCountersigningParameters.ExternalAad.init -> void
 NCode.Cwt.Issuance.CwtCountersigningParameters.UntaggedMessageType.get -> NCode.Cose.CoseMessageType?
 NCode.Cwt.Issuance.CwtCountersigningParameters.UntaggedMessageType.init -> void
 NCode.Cwt.Issuance.CwtEncryptionParameters
+NCode.Cwt.Issuance.CwtEncryptionParameters.BaseIv.get -> System.ReadOnlyMemory<byte>?
+NCode.Cwt.Issuance.CwtEncryptionParameters.BaseIv.init -> void
 NCode.Cwt.Issuance.CwtEncryptionParameters.Credentials.get -> NCode.Cose.CoseCredentials?
 NCode.Cwt.Issuance.CwtEncryptionParameters.Credentials.init -> void
 NCode.Cwt.Issuance.CwtEncryptionParameters.CwtEncryptionParameters() -> void
+NCode.Cwt.Issuance.CwtEncryptionParameters.PartialIv.get -> System.ReadOnlyMemory<byte>?
+NCode.Cwt.Issuance.CwtEncryptionParameters.PartialIv.init -> void
 NCode.Cwt.Issuance.CwtEncryptionParameters.Recipients.get -> NCode.Cose.CoseRecipients?
 NCode.Cwt.Issuance.CwtEncryptionParameters.Recipients.init -> void
 NCode.Cwt.Issuance.CwtIssuanceParameters
@@ -121,8 +125,12 @@ NCode.Cwt.Issuance.CwtIssuanceParameters.Credentials.init -> void
 NCode.Cwt.Issuance.CwtIssuanceParameters.CwtId.get -> System.ReadOnlyMemory<byte>?
 NCode.Cwt.Issuance.CwtIssuanceParameters.CwtId.init -> void
 NCode.Cwt.Issuance.CwtIssuanceParameters.CwtIssuanceParameters() -> void
+NCode.Cwt.Issuance.CwtIssuanceParameters.EncryptionBaseIv.get -> System.ReadOnlyMemory<byte>?
+NCode.Cwt.Issuance.CwtIssuanceParameters.EncryptionBaseIv.init -> void
 NCode.Cwt.Issuance.CwtIssuanceParameters.EncryptionCredentials.get -> NCode.Cose.CoseCredentials?
 NCode.Cwt.Issuance.CwtIssuanceParameters.EncryptionCredentials.init -> void
+NCode.Cwt.Issuance.CwtIssuanceParameters.EncryptionPartialIv.get -> System.ReadOnlyMemory<byte>?
+NCode.Cwt.Issuance.CwtIssuanceParameters.EncryptionPartialIv.init -> void
 NCode.Cwt.Issuance.CwtIssuanceParameters.EncryptionRecipients.get -> NCode.Cose.CoseRecipients?
 NCode.Cwt.Issuance.CwtIssuanceParameters.EncryptionRecipients.init -> void
 NCode.Cwt.Issuance.CwtIssuanceParameters.ExpiresAt.get -> System.DateTimeOffset?
@@ -169,6 +177,8 @@ NCode.Cwt.Validation.CwtValidationParameters.ClockSkew.init -> void
 NCode.Cwt.Validation.CwtValidationParameters.Countersignatures.get -> NCode.Cwt.Validation.CwtCountersignaturePolicy?
 NCode.Cwt.Validation.CwtValidationParameters.Countersignatures.init -> void
 NCode.Cwt.Validation.CwtValidationParameters.CwtValidationParameters() -> void
+NCode.Cwt.Validation.CwtValidationParameters.DecryptionBaseIv.get -> System.ReadOnlyMemory<byte>?
+NCode.Cwt.Validation.CwtValidationParameters.DecryptionBaseIv.init -> void
 NCode.Cwt.Validation.CwtValidationParameters.DecryptionKeys.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Secrets.Keys.SecretKey!>?
 NCode.Cwt.Validation.CwtValidationParameters.DecryptionKeys.init -> void
 NCode.Cwt.Validation.CwtValidationParameters.ExternalAad.get -> System.ReadOnlyMemory<byte>

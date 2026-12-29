@@ -1,6 +1,6 @@
 # 1737. A COSE Partial IV makes its nonce with a Base IV the caller's parameters give
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1740)
 - **Date:** 2026-12-29
 - **Deciders:** NCode Group
 - **Amends:** 1409

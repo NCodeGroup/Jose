@@ -3,6 +3,7 @@
 
 using System.Collections.Frozen;
 using System.Collections.Immutable;
+using System.Security.Claims;
 using NCode.Buffers;
 
 namespace NCode.Jwt.Profiles;
@@ -194,5 +195,30 @@ internal static class TokenProfileClaims
         }
 
         return copy;
+    }
+
+    /// <summary>
+    /// Copies the subject claims that a builder takes, so a later change to the caller's collection doesn't reach
+    /// the token.
+    /// </summary>
+    /// <param name="claims">The subject claims, or <see langword="null"/> for none.</param>
+    /// <param name="paramName">The name of the builder's property, which the exception names.</param>
+    /// <returns>The copy, or <see langword="null"/> when <paramref name="claims"/> is <see langword="null"/>.</returns>
+    /// <exception cref="ArgumentException"><paramref name="claims"/> holds a <see langword="null"/> claim.</exception>
+    public static IReadOnlyCollection<Claim>? CopySubjectClaims(
+        IReadOnlyCollection<Claim>? claims,
+        string paramName
+    )
+    {
+        if (claims is null)
+            return null;
+
+        foreach (var claim in claims)
+        {
+            if (claim is null)
+                throw new ArgumentException("The subject claims hold a null claim.", paramName);
+        }
+
+        return claims.ToImmutableArray();
     }
 }

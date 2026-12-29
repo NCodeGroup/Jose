@@ -224,26 +224,7 @@ public sealed class AccessTokenBuilder : JwtProfileBuilder
     public IReadOnlyCollection<Claim>? SubjectClaims
     {
         get;
-        init
-        {
-            if (value is not null)
-            {
-                foreach (var claim in value)
-                {
-                    if (claim is null)
-                        throw new ArgumentException(
-                            "The subject claims hold a null claim.",
-                            nameof(SubjectClaims)
-                        );
-                }
-
-                field = value.ToImmutableArray();
-            }
-            else
-            {
-                field = null;
-            }
-        }
+        init => field = TokenProfileClaims.CopySubjectClaims(value, nameof(SubjectClaims));
     }
 
     /// <summary>

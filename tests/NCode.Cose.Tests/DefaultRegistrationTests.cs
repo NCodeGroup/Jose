@@ -44,7 +44,19 @@ public class DefaultRegistrationTests
 
         var names = host.Services.GetServices<CoseEcdhHkdf>().Select(hkdf => hkdf.Name);
 
-        Assert.Equal(["ECDH-ES+HKDF-256", "ECDH-ES+HKDF-512"], names);
+        Assert.Equal(
+            [
+                "ECDH-ES+HKDF-256",
+                "ECDH-ES+HKDF-512",
+                "ECDH-ES+HKDF-256+A128KW",
+                "ECDH-ES+HKDF-256+A192KW",
+                "ECDH-ES+HKDF-256+A256KW",
+                "ECDH-SS+HKDF-256+A128KW",
+                "ECDH-SS+HKDF-256+A192KW",
+                "ECDH-SS+HKDF-256+A256KW",
+            ],
+            names
+        );
     }
 
     [Fact]

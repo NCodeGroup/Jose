@@ -44,9 +44,9 @@ internal class DefaultCoseAlgorithmCatalog : ICoseAlgorithmCatalog
         ArgumentNullException.ThrowIfNull(ecdhHkdfs);
         ArgumentNullException.ThrowIfNull(keyAgreements);
 
-        var ecdhAlgorithms = NewEcdhAlgorithms([.. ecdhHkdfs], [.. keyAgreements]);
-
         var joseAlgorithms = algorithmCollectionProvider.Collection;
+        var ecdhAlgorithms = NewEcdhAlgorithms([.. ecdhHkdfs], [.. keyAgreements], joseAlgorithms);
+
         var seen = new HashSet<int>();
         var bindings = new Dictionary<int, CoseAlgorithmBinding>();
         foreach (var algorithm in algorithms)
@@ -111,17 +111,20 @@ internal class DefaultCoseAlgorithmCatalog : ICoseAlgorithmCatalog
 
     /// <summary>
     /// Builds the COSE package's own ECDH algorithms with HKDF by name, over the registered key agreements, or none when
-    /// no key agreement is registered.
+    /// no key agreement is registered; one with a key wrap is left out when the JOSE key wrap it names is not
+    /// registered.
     /// </summary>
     /// <param name="ecdhHkdfs">The registered ECDH algorithms with HKDF; none may be null, unnamed or share a name.</param>
     /// <param name="keyAgreements">The registered ECDH key agreements.</param>
+    /// <param name="joseAlgorithms">The registered JOSE algorithms, which hold the AES key wraps.</param>
     /// <returns>The algorithms by name.</returns>
     /// <exception cref="InvalidOperationException">An ECDH algorithm with HKDF is null, has an empty name or shares its
     /// name with another.</exception>
-    // See ADR-1735.
+    // See ADR-1735 and ADR-1736.
     private static Dictionary<string, CoseEcdhAlgorithm> NewEcdhAlgorithms(
         IReadOnlyCollection<CoseEcdhHkdf> ecdhHkdfs,
-        IReadOnlyCollection<IEcdhKeyAgreement> keyAgreements
+        IReadOnlyCollection<IEcdhKeyAgreement> keyAgreements,
+        IAlgorithmCollection joseAlgorithms
     )
     {
         var ecdhAlgorithms = new Dictionary<string, CoseEcdhAlgorithm>(StringComparer.Ordinal);
@@ -140,7 +143,24 @@ internal class DefaultCoseAlgorithmCatalog : ICoseAlgorithmCatalog
                     $"The COSE ECDH algorithm '{hkdf.Name}' is registered more than once."
                 );
 
-            var algorithm = new CoseEcdhAlgorithm(hkdf.Name, hkdf.HashAlgorithmName, keyAgreements);
+            KeyManagementAlgorithm? keyWrapAlgorithm = null;
+            if (
+                hkdf.KeyWrap is not null
+                && !joseAlgorithms.TryGetAlgorithm(
+                    AlgorithmType.KeyManagement,
+                    hkdf.KeyWrap.Name,
+                    out keyWrapAlgorithm
+                )
+            )
+                continue;
+
+            var algorithm = new CoseEcdhAlgorithm(
+                hkdf.Name,
+                hkdf.HashAlgorithmName,
+                keyAgreements,
+                hkdf.KeyWrap,
+                keyWrapAlgorithm
+            );
             ecdhAlgorithms.Add(hkdf.Name, algorithm);
         }
 

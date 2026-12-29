@@ -114,6 +114,23 @@ public sealed class CwtIssuanceParameters
     public CoseRecipients? EncryptionRecipients { get; init; }
 
     /// <summary>
+    /// Gets the Base IV (RFC 9052 §3.1) of the token's encryption layer, whose nonce <see cref="EncryptionPartialIv"/>
+    /// makes: exactly the nonce size of its content encryption algorithm. It is set together with
+    /// <see cref="EncryptionPartialIv"/>, and only for a token that <see cref="EncryptionCredentials"/> or
+    /// <see cref="EncryptionRecipients"/> encrypts.
+    /// </summary>
+    // See ADR-1741 decisions 2 and 3.
+    public ReadOnlyMemory<byte>? EncryptionBaseIv { get; init; }
+
+    /// <summary>
+    /// Gets the Partial IV (RFC 9052 §3.1) that the token's encryption layer carries instead of a random <c>IV</c>: one
+    /// byte to the nonce size, left-padded with zeros and XORed with <see cref="EncryptionBaseIv"/> to make the nonce.
+    /// One Partial IV is never used twice under one key and Base IV.
+    /// </summary>
+    // See ADR-1741 decisions 2 and 3.
+    public ReadOnlyMemory<byte>? EncryptionPartialIv { get; init; }
+
+    /// <summary>
     /// Gets a value indicating whether the CWT tag is written before the token.
     /// </summary>
     public bool WriteCwtTag { get; init; }

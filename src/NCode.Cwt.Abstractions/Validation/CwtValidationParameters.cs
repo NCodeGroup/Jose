@@ -117,6 +117,15 @@ public sealed class CwtValidationParameters
     } = [];
 
     /// <summary>
+    /// Gets the Base IV (RFC 9052 §3.1) that the <c>Partial IV</c> of an encrypted token's encryption layer, left-padded
+    /// with zeros, is XORed with to make its nonce: exactly the nonce size of the layer's content encryption algorithm.
+    /// <c>null</c>, the default, refuses a token whose encryption layer carries a <c>Partial IV</c> with
+    /// <c>invalid_header</c>. A layer with an <c>IV</c> ignores it.
+    /// </summary>
+    // See ADR-1741 decision 1.
+    public ReadOnlyMemory<byte>? DecryptionBaseIv { get; init; }
+
+    /// <summary>
     /// Gets the type the token must declare in its protected <c>typ</c> header parameter, compared ordinally, or
     /// <c>null</c> to accept any.
     /// </summary>

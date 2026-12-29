@@ -117,6 +117,23 @@ public sealed class CwtValidationParameters
     } = [];
 
     /// <summary>
+    /// Gets the sender keys the validator accepts for an ECDH-SS recipient that names its sender's static key by its key
+    /// identifier, in the encryption layer or in the MACed message: each one's public key agrees the shared secret with
+    /// a decryption or validation key. The default is empty, which leaves such a recipient without a sender key.
+    /// </summary>
+    /// <exception cref="ArgumentNullException">The value is <see langword="null"/>.</exception>
+    // See ADR-1742 decision 3.
+    public IReadOnlyCollection<SecretKey> SenderKeys
+    {
+        get;
+        init
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            field = value.ToImmutableArray();
+        }
+    } = [];
+
+    /// <summary>
     /// Gets the Base IV (RFC 9052 §3.1) that the <c>Partial IV</c> of an encrypted token's encryption layer, left-padded
     /// with zeros, is XORed with to make its nonce: exactly the nonce size of the layer's content encryption algorithm.
     /// <c>null</c>, the default, refuses a token whose encryption layer carries a <c>Partial IV</c> with

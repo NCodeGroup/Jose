@@ -1535,6 +1535,147 @@ public class DefaultCwtValidatorTests
     }
 
     [Fact]
+    // See ADR-1742 decision 3.
+    public async Task ValidateAsync_EncryptedToAnEcdhSsRecipientWithTheSenderKey_IsValid()
+    {
+        var result = await ValidateEncryptedToAnEcdhSsRecipientAsync(
+            withSenderKey: true,
+            CancellationToken.None
+        );
+
+        Assert.True(result.IsValid, result.FailureReason);
+    }
+
+    [Fact]
+    // See ADR-1742 decision 3.
+    public async Task ValidateAsync_EncryptedToAnEcdhSsRecipientWithoutTheSenderKey_FailsWithDecryptionFailed()
+    {
+        var result = await ValidateEncryptedToAnEcdhSsRecipientAsync(
+            withSenderKey: false,
+            CancellationToken.None
+        );
+
+        Assert.False(result.IsValid);
+        Assert.Equal(CoseFailureCodes.DecryptionFailed, result.FailureCode);
+    }
+
+    private static async ValueTask<CwtValidationResult> ValidateEncryptedToAnEcdhSsRecipientAsync(
+        bool withSenderKey,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var host = new CwtTestHost();
+        using var senderEcdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var senderMetadata = new KeyMetadata { KeyId = "sender" };
+        var sender = host.KeyFactory.CreateEcc(senderMetadata, senderEcdsa);
+        var senderPublic = host.KeyFactory.CreateEccPublicKey(senderMetadata, senderEcdsa);
+        var recipient = new CoseCredentials(
+            host.EcPublicKey("recipient"),
+            CoseAlgorithms.EcdhSsHkdf256
+        );
+        var issuance = Issuance(host, CwtTestHost.StartTime);
+        var token = await host.Issuer.IssueAsync(
+            new CwtIssuanceParameters
+            {
+                Credentials = issuance.Credentials,
+                Issuer = Issuer,
+                Audiences = [Audience],
+                ExpiresAt = issuance.ExpiresAt,
+                EncryptionRecipients = new CoseRecipients(
+                    CoseAlgorithms.A128Gcm,
+                    [new CoseRecipient(recipient) { SenderKey = sender }]
+                ),
+            },
+            CancellationToken.None
+        );
+
+        var result = await ValidateAsync(
+            host,
+            token,
+            Parameters(host, p => new CwtValidationParameters
+            {
+                ValidAlgorithms = p.ValidAlgorithms,
+                ValidIssuers = p.ValidIssuers,
+                ValidAudiences = p.ValidAudiences,
+                ValidationKeys = p.ValidationKeys,
+                DecryptionKeys = [host.EcPrivateKey("recipient")],
+                ValidContentEncryptionAlgorithms = [CoseAlgorithmIdentifiers.A128Gcm],
+                ValidKeyDistributionAlgorithms = [CoseAlgorithmIdentifiers.EcdhSsHkdf256],
+                SenderKeys = withSenderKey ? [senderPublic] : [],
+            }),
+            CancellationToken.None
+        );
+
+        return result;
+    }
+
+    [Fact]
+    // See ADR-1742 decision 3.
+    public async Task ValidateAsync_MacedToAnEcdhSsRecipientWithTheSenderKey_IsValid()
+    {
+        var result = await ValidateMacedToAnEcdhSsRecipientAsync(
+            withSenderKey: true,
+            CancellationToken.None
+        );
+
+        Assert.True(result.IsValid, result.FailureReason);
+    }
+
+    [Fact]
+    // See ADR-1742 decision 3.
+    public async Task ValidateAsync_MacedToAnEcdhSsRecipientWithoutTheSenderKey_FailsWithInvalidSignature()
+    {
+        var result = await ValidateMacedToAnEcdhSsRecipientAsync(
+            withSenderKey: false,
+            CancellationToken.None
+        );
+
+        Assert.False(result.IsValid);
+        Assert.Equal(CoseFailureCodes.InvalidSignature, result.FailureCode);
+    }
+
+    private static async ValueTask<CwtValidationResult> ValidateMacedToAnEcdhSsRecipientAsync(
+        bool withSenderKey,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var host = new CwtTestHost(CwtVectors.RfcTime);
+        using var senderEcdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var senderMetadata = new KeyMetadata { KeyId = "sender" };
+        var sender = host.KeyFactory.CreateEcc(senderMetadata, senderEcdsa);
+        var senderPublic = host.KeyFactory.CreateEccPublicKey(senderMetadata, senderEcdsa);
+        var recipient = new CoseCredentials(
+            host.EcPublicKey("recipient"),
+            CoseAlgorithms.EcdhSsHkdf256
+        );
+        var token = host.Serializer.EncodeMac(
+            Hex(CwtTestHost.ClaimsA1),
+            new CoseRecipients(
+                CoseAlgorithms.HmacSha256,
+                [new CoseRecipient(recipient) { SenderKey = sender }]
+            ),
+            new CoseEncodingParameters()
+        );
+
+        var result = await ValidateAsync(
+            host,
+            token,
+            Parameters(host, p => new CwtValidationParameters
+            {
+                ValidAlgorithms = [CoseAlgorithmIdentifiers.HmacSha256],
+                ValidIssuers = p.ValidIssuers,
+                ValidAudiences = p.ValidAudiences,
+                ValidationKeys = [host.EcPrivateKey("recipient")],
+                ValidKeyDistributionAlgorithms = [CoseAlgorithmIdentifiers.EcdhSsHkdf256],
+                SenderKeys = withSenderKey ? [senderPublic] : [],
+            }),
+            CancellationToken.None
+        );
+
+        return result;
+    }
+
+    [Fact]
     public async Task ValidateAsync_TokenSignedWithACertificateChain_IsValid()
     {
         await using var host = new CwtTestHost();

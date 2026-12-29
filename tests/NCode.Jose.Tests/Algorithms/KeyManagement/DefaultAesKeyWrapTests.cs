@@ -212,4 +212,27 @@ public class DefaultAesKeyWrapTests
             exception.Message
         );
     }
+
+    [Theory]
+    [InlineData(0, "Encrypted KEK must be at least 128 bits.")]
+    [InlineData(8, "Encrypted KEK must be at least 128 bits.")]
+    [InlineData(20, "Encrypted KEK must be a multiple of 64 bits.")]
+    // See ADR-1744: a malformed wrapped key throws a JoseException, never an InvalidOperationException.
+    public void UnwrapKey_WhenCiphertextIsMalformed_ThrowsJoseException(
+        int ciphertextSizeBytes,
+        string expectedMessage
+    )
+    {
+        var kek = new byte[16];
+        var ciphertext = new byte[ciphertextSizeBytes];
+        var keyData = new byte[32];
+
+        var exception = Assert.Throws<JoseException>(() =>
+        {
+            var writer = keyData.AsSpan().GetFixedBufferWriter();
+            AesKeyWrap.UnwrapKey(kek, ciphertext, ref writer);
+        });
+
+        Assert.Equal(expectedMessage, exception.Message);
+    }
 }

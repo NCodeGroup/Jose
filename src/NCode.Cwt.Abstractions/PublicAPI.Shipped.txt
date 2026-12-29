@@ -195,6 +195,8 @@ NCode.Cwt.Validation.CwtValidationParameters.RequireNotBefore.get -> bool
 NCode.Cwt.Validation.CwtValidationParameters.RequireNotBefore.init -> void
 NCode.Cwt.Validation.CwtValidationParameters.ResolveValidationKeysAsync.get -> NCode.Cwt.Validation.ResolveCwtValidationKeysAsync?
 NCode.Cwt.Validation.CwtValidationParameters.ResolveValidationKeysAsync.init -> void
+NCode.Cwt.Validation.CwtValidationParameters.SenderKeys.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Secrets.Keys.SecretKey!>!
+NCode.Cwt.Validation.CwtValidationParameters.SenderKeys.init -> void
 NCode.Cwt.Validation.CwtValidationParameters.TokenType.get -> string?
 NCode.Cwt.Validation.CwtValidationParameters.TokenType.init -> void
 NCode.Cwt.Validation.CwtValidationParameters.UnderstoodCriticalHeaders.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Cose.CoseLabel>!

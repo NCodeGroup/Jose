@@ -97,13 +97,9 @@ internal static class CoseContentKeys
                 out written
             );
         }
+        // See ADR-1744: a local algorithm throws a JoseException for a malformed wrapped key.
         catch (Exception exception)
-            when (exception
-                    is JoseException
-                        or CryptographicException
-                        or ArgumentException
-                        or InvalidOperationException
-            )
+            when (exception is JoseException or CryptographicException or ArgumentException)
         {
             written = 0;
             return false;
@@ -132,15 +128,10 @@ internal static class CoseContentKeys
                 .UnwrapKeyAsync(key, EmptyJoseHeader, ciphertext, destination, cancellationToken)
                 .ConfigureAwait(false);
         }
-        // A local algorithm throws InvalidOperationException for a malformed wrapped key, such as AES key wrap for a
-        // ciphertext that is too short, so it means the key does not yield the content key.
+        // See ADR-1744: a local algorithm throws a JoseException for a malformed wrapped key, so an
+        // InvalidOperationException, like a transport failure of the service, propagates.
         catch (Exception exception)
-            when (exception
-                    is JoseException
-                        or CryptographicException
-                        or ArgumentException
-                        or InvalidOperationException
-            )
+            when (exception is JoseException or CryptographicException or ArgumentException)
         {
             return 0;
         }

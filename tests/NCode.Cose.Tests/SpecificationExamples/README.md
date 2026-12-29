@@ -18,8 +18,11 @@ Each message whose algorithms the packages implement verifies or decrypts as pub
 example the packages refuse, a failure example the repository marks `"fail": true` or one whose shape the packages don't
 accept, fails with the failure code the tests name. Where the algorithm is deterministic, producing the message again
 gives the published bytes: HMAC, EdDSA, AES-GCM, AES-CCM and ChaCha20/Poly1305 with the published nonce and AES key
-wrap with the published content key. ECDSA, RSASSA-PSS and RSAES-OAEP draw a random value no test can fix, so their
-examples only verify or decrypt.
+wrap with the published content key. ECDH-ES with AES key wrap gives them with the published content key, IV and
+ephemeral key, which a test seam puts in place of a fresh one, and C.3.3's ECDH-SS with AES key wrap with its
+content key, IV and nonce; in both, the recipient's header map is written in the deterministic order of RFC 8949
+§4.2.1, which the tests apply to the published bytes. ECDSA, RSASSA-PSS and RSAES-OAEP draw a random value no test
+can fix, so their examples only verify or decrypt.
 
 ## Sources
 
@@ -32,7 +35,7 @@ examples only verify or decrypt.
   - C.2.1: `Rfc9052C21Sign1`, in `Sign1SpecificationExampleTests`, from `RFC8152/Appendix_C_2_1.json`.
   - C.3.1: `Rfc9052C31Encrypt`, in `EcdhSpecificationExampleTests`, from `RFC8152/Appendix_C_3_1.json`.
   - C.3.3: `Rfc9052C33Encrypt`, in `EcdhWrapSpecificationExampleTests`, from `RFC8152/Appendix_C_3_4.json`, with its
-    external data and the sender key it names by key id.
+    external data and the sender key it names by key id, and written again from its content key, IV and nonce.
   - C.4.1: `Rfc9052C41Encrypt0`, in `AeadSpecificationExampleTests`, from `RFC8152/Appendix_C_4_1.json`, with the key
     `our-secret2`.
   - C.4.2: `Rfc9052C42Encrypt0`, in `PartialIvSpecificationExampleTests`, from `RFC8152/Appendix_C_4_2.json`, with
@@ -41,7 +44,8 @@ examples only verify or decrypt.
     written again from its nonce.
   - C.5.4: `Rfc9052C54MultiRecipientMac`, from `RFC8152/Appendix_C_5_4.json`, verified through its A256KW recipient,
     in `MacSpecificationExampleTests`, and through its ECDH-ES + A128KW recipient, in
-    `EcdhWrapSpecificationExampleTests`.
+    `EcdhWrapSpecificationExampleTests`. It isn't written again: its ECDH-ES recipient carries its ephemeral key as a
+    compressed point and its A256KW recipient an unprotected `alg`, and the packages write neither.
   - C.7.1 and C.7.2: `Rfc9052C71PublicKeySet` and `Rfc9052C72PrivateKeySet`, in `KeySpecificationExampleTests`. The
     RFC gives them in diagnostic notation alone, so each is encoded from it, in the order it lists each map's labels,
     to the 481 and 816 bytes the RFC gives as their sizes.
@@ -132,7 +136,9 @@ examples only verify or decrypt.
     to `CoseWgP521SsWrap25603`, in `EcdhWrapSpecificationExampleTests`. The `-01` and `-02` files are `COSE_Encrypt`
     and decrypt; the `-03` files are `COSE_Mac` and verify. Each ECDH-SS file carries its sender's static key whole,
     and the P-521 files name the recipient key `meriadoc.brandybuck@buckland.example`, as the
-    `ecdh-direct-examples` ones do.
+    `ecdh-direct-examples` ones do. Each ECDH-ES file is written again from the content key, IV and ephemeral key
+    its `rng_stream` publishes. An ECDH-SS file isn't: it carries neither a nonce nor a salt, and the packages draw
+    a nonce for each ECDH-SS recipient that has neither (ADR-1742 decision 2).
   - `X25519-tests`: `x25519-hkdf-256-direct.json` and `x25519-ss-hkdf-256-direct.json` as `CoseWgX25519HkdfDirect`
     and `CoseWgX25519SsHkdfDirect`, in `EcdhSpecificationExampleTests`. The second names its sender's static key
     `X25519-alice` by its key id, so it decrypts with that sender key and fails with `decryption_failed` without it.

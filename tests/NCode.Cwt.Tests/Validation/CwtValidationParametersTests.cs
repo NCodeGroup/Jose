@@ -265,6 +265,52 @@ public class CwtValidationParametersTests
 
     #endregion
 
+    #region SenderKeys Property Tests
+
+    [Fact]
+    public void SenderKeys_ByDefault_IsEmpty()
+    {
+        var parameters = new CwtValidationParameters
+        {
+            ValidAlgorithms = [Es256],
+            ValidIssuers = [Issuer],
+        };
+
+        Assert.Empty(parameters.SenderKeys);
+    }
+
+    [Fact]
+    public async Task SenderKeys_WhenSet_HoldsAnImmutableArray()
+    {
+        await using var host = new CwtTestHost();
+        var parameters = new CwtValidationParameters
+        {
+            ValidAlgorithms = [Es256],
+            ValidIssuers = [Issuer],
+            SenderKeys = [host.EcPublicKey("sender")],
+        };
+
+        Assert.IsType<ImmutableArray<SecretKey>>(parameters.SenderKeys);
+    }
+
+    [Fact]
+    public void SenderKeys_WhenNull_ThrowsArgumentNullException()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            new CwtValidationParameters
+            {
+                ValidAlgorithms = [Es256],
+                ValidIssuers = [Issuer],
+                SenderKeys = null!,
+            }
+        );
+
+        Assert.Equal("value", exception.ParamName);
+        Assert.Equal(NullValueMessage, exception.Message);
+    }
+
+    #endregion
+
     #region RequiredClaims Property Tests
 
     [Fact]

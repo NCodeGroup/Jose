@@ -265,6 +265,42 @@ public class CoseRemoteKeyTests : IDisposable
     }
 
     [Fact]
+    // See ADR-1744.
+    public async Task DecryptAsync_ServiceThrowsInvalidOperationException_Propagates()
+    {
+        await using var host = new CoseTestHost();
+        using var remote = new RemoteRsaKey(Mocks, host.KeyFactory);
+        remote.SetupDecryptFailure(new InvalidOperationException("The service is in a bad state."));
+        var encoded = EncodeEncrypt(host, remote.Key);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            await host.Serializer.DecryptAsync(
+                encoded,
+                DecryptionParameters(remote.Key),
+                CancellationToken.None
+            )
+        );
+    }
+
+    [Fact]
+    // See ADR-1744.
+    public async Task VerifyAsync_ServiceThrowsInvalidOperationException_Propagates()
+    {
+        await using var host = new CoseTestHost();
+        using var remote = new RemoteRsaKey(Mocks, host.KeyFactory);
+        remote.SetupDecryptFailure(new InvalidOperationException("The service is in a bad state."));
+        var encoded = EncodeMac(host, remote.Key);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            await host.Serializer.VerifyAsync(
+                encoded,
+                VerificationParameters(remote.Key),
+                CancellationToken.None
+            )
+        );
+    }
+
+    [Fact]
     public async Task DecryptAsync_Canceled_Throws()
     {
         await using var host = new CoseTestHost();

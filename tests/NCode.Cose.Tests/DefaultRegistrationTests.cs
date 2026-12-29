@@ -6,6 +6,7 @@ using Microsoft.Extensions.Options;
 using NCode.Cose.Algorithms;
 using NCode.Cose.Keys;
 using NCode.Jose;
+using NCode.Jose.Algorithms;
 using NCode.Secrets;
 
 namespace NCode.Cose.Tests;
@@ -91,6 +92,71 @@ public class DefaultRegistrationTests
             ],
             names
         );
+    }
+
+    [Theory]
+    [InlineData(
+        CoseAlgorithmIdentifiers.EcdhEsHkdf256,
+        AlgorithmNames.KeyManagement.EcdhEsHkdf256,
+        "ECDH-ES+HKDF-256"
+    )]
+    [InlineData(
+        CoseAlgorithmIdentifiers.EcdhEsHkdf512,
+        AlgorithmNames.KeyManagement.EcdhEsHkdf512,
+        "ECDH-ES+HKDF-512"
+    )]
+    [InlineData(
+        CoseAlgorithmIdentifiers.EcdhSsHkdf256,
+        AlgorithmNames.KeyManagement.EcdhSsHkdf256,
+        "ECDH-SS+HKDF-256"
+    )]
+    [InlineData(
+        CoseAlgorithmIdentifiers.EcdhSsHkdf512,
+        AlgorithmNames.KeyManagement.EcdhSsHkdf512,
+        "ECDH-SS+HKDF-512"
+    )]
+    [InlineData(
+        CoseAlgorithmIdentifiers.EcdhEsA128Kw,
+        AlgorithmNames.KeyManagement.EcdhEsHkdf256Aes128,
+        "ECDH-ES+HKDF-256+A128KW"
+    )]
+    [InlineData(
+        CoseAlgorithmIdentifiers.EcdhEsA192Kw,
+        AlgorithmNames.KeyManagement.EcdhEsHkdf256Aes192,
+        "ECDH-ES+HKDF-256+A192KW"
+    )]
+    [InlineData(
+        CoseAlgorithmIdentifiers.EcdhEsA256Kw,
+        AlgorithmNames.KeyManagement.EcdhEsHkdf256Aes256,
+        "ECDH-ES+HKDF-256+A256KW"
+    )]
+    [InlineData(
+        CoseAlgorithmIdentifiers.EcdhSsA128Kw,
+        AlgorithmNames.KeyManagement.EcdhSsHkdf256Aes128,
+        "ECDH-SS+HKDF-256+A128KW"
+    )]
+    [InlineData(
+        CoseAlgorithmIdentifiers.EcdhSsA192Kw,
+        AlgorithmNames.KeyManagement.EcdhSsHkdf256Aes192,
+        "ECDH-SS+HKDF-256+A192KW"
+    )]
+    [InlineData(
+        CoseAlgorithmIdentifiers.EcdhSsA256Kw,
+        AlgorithmNames.KeyManagement.EcdhSsHkdf256Aes256,
+        "ECDH-SS+HKDF-256+A256KW"
+    )]
+    public async Task AddCoseLibrary_EcdhAlgorithm_IsTheJoseAlgorithmItsConstantNames(
+        int identifier,
+        string constant,
+        string expectedName
+    )
+    {
+        await using var host = new CoseTestHost();
+
+        Assert.Equal(expectedName, constant);
+        Assert.True(host.Algorithms.TryGet(identifier, out var binding));
+        Assert.Equal(constant, binding.Algorithm.JoseAlgorithmName);
+        Assert.Equal(constant, binding.JoseAlgorithm.Name);
     }
 
     [Fact]

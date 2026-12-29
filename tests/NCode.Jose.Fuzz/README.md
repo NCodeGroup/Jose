@@ -17,7 +17,7 @@ it, and no test runs it: [fuzz.yml](../../.github/workflows/fuzz.yml) runs every
 | `jwk` | A JWK and a JWK Set, through `JsonWebKey.Parse`, `JsonWebKeySet.Parse` and each key's projection |
 | `sd-jwt` | An SD-JWT or a presentation, through `ISdJwtHolder` and `ISdJwtVerifier` |
 | `cbor` | A CBOR map, through `ICoseSerializer.DecodeMap` |
-| `cose` | A COSE message, inspected, verified and decrypted, and a COSE_Key or COSE_KeySet |
+| `cose` | A COSE message, inspected, verified and decrypted, and a COSE_Key or COSE_KeySet, read as public keys and as a symmetric key |
 | `cwt` | A CWT claims set, authenticated by the harness as a `COSE_Mac0` and validated by `ICwtValidator` |
 | `dpop` | A DPoP proof, through `IDPoPProofService.ValidateProof` |
 | `dpop-http` | A response's `WWW-Authenticate` and `DPoP-Nonce` headers and JSON error body, through `UseNonceChallenge` |

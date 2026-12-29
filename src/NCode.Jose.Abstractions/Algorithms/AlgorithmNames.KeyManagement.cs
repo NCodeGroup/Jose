@@ -110,5 +110,55 @@ public static partial class AlgorithmNames
         /// ECDH-ES using Concat KDF and CEK wrapped with A256KW
         /// </summary>
         public const string EcdhEsAes256 = "ECDH-ES+A256KW";
+
+        /// <summary>
+        /// COSE ECDH-ES using HKDF with SHA-256, whose derived key is the content key (RFC 9053 §6.3.1)
+        /// </summary>
+        public const string EcdhEsHkdf256 = "ECDH-ES+HKDF-256";
+
+        /// <summary>
+        /// COSE ECDH-ES using HKDF with SHA-512, whose derived key is the content key (RFC 9053 §6.3.1)
+        /// </summary>
+        public const string EcdhEsHkdf512 = "ECDH-ES+HKDF-512";
+
+        /// <summary>
+        /// COSE ECDH-SS using HKDF with SHA-256, whose derived key is the content key (RFC 9053 §6.3.1)
+        /// </summary>
+        public const string EcdhSsHkdf256 = "ECDH-SS+HKDF-256";
+
+        /// <summary>
+        /// COSE ECDH-SS using HKDF with SHA-512, whose derived key is the content key (RFC 9053 §6.3.1)
+        /// </summary>
+        public const string EcdhSsHkdf512 = "ECDH-SS+HKDF-512";
+
+        /// <summary>
+        /// COSE ECDH-ES using HKDF with SHA-256 and the content key wrapped with A128KW (RFC 9053 §6.4.1)
+        /// </summary>
+        public const string EcdhEsHkdf256Aes128 = "ECDH-ES+HKDF-256+A128KW";
+
+        /// <summary>
+        /// COSE ECDH-ES using HKDF with SHA-256 and the content key wrapped with A192KW (RFC 9053 §6.4.1)
+        /// </summary>
+        public const string EcdhEsHkdf256Aes192 = "ECDH-ES+HKDF-256+A192KW";
+
+        /// <summary>
+        /// COSE ECDH-ES using HKDF with SHA-256 and the content key wrapped with A256KW (RFC 9053 §6.4.1)
+        /// </summary>
+        public const string EcdhEsHkdf256Aes256 = "ECDH-ES+HKDF-256+A256KW";
+
+        /// <summary>
+        /// COSE ECDH-SS using HKDF with SHA-256 and the content key wrapped with A128KW (RFC 9053 §6.4.1)
+        /// </summary>
+        public const string EcdhSsHkdf256Aes128 = "ECDH-SS+HKDF-256+A128KW";
+
+        /// <summary>
+        /// COSE ECDH-SS using HKDF with SHA-256 and the content key wrapped with A192KW (RFC 9053 §6.4.1)
+        /// </summary>
+        public const string EcdhSsHkdf256Aes192 = "ECDH-SS+HKDF-256+A192KW";
+
+        /// <summary>
+        /// COSE ECDH-SS using HKDF with SHA-256 and the content key wrapped with A256KW (RFC 9053 §6.4.1)
+        /// </summary>
+        public const string EcdhSsHkdf256Aes256 = "ECDH-SS+HKDF-256+A256KW";
     }
 }

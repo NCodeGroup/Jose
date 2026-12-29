@@ -12,7 +12,7 @@ using NCode.Secrets.RemoteKeys;
 
 namespace NCode.Cose.Tests.Messages;
 
-// See ADR-1733.
+// See ADR-1733 and ADR-1739.
 public class CoseRemoteKeyTests : IDisposable
 {
     private const string RemoteKeyId = "remote-key-1";
@@ -161,6 +161,24 @@ public class CoseRemoteKeyTests : IDisposable
             Content,
             new CoseRecipients(
                 CoseAlgorithms.A128Gcm,
+                [new CoseRecipient(new CoseCredentials(key, CoseAlgorithms.RsaesOaepSha256))]
+            ),
+            new CoseEncodingParameters()
+        );
+
+    private static CoseVerificationParameters VerificationParameters(params SecretKey[] keys) =>
+        new()
+        {
+            ValidAlgorithms = [CoseAlgorithmIdentifiers.HmacSha256],
+            ValidKeyDistributionAlgorithms = [CoseAlgorithmIdentifiers.RsaesOaepSha256],
+            Keys = keys,
+        };
+
+    private static byte[] EncodeMac(CoseTestHost host, SecretKey key) =>
+        host.Serializer.EncodeMac(
+            Content,
+            new CoseRecipients(
+                CoseAlgorithms.HmacSha256,
                 [new CoseRecipient(new CoseCredentials(key, CoseAlgorithms.RsaesOaepSha256))]
             ),
             new CoseEncodingParameters()
@@ -320,6 +338,108 @@ public class CoseRemoteKeyTests : IDisposable
 
         Assert.Equal(Content, decrypted.Content.ToArray());
         Assert.Same(working.Key, decrypted.Key);
+    }
+
+    #endregion
+
+    #region Verify Tests
+
+    [Fact]
+    public async Task Verify_RsaOaepRecipientWithARemoteKey_ReportsInvalidSignature()
+    {
+        await using var host = new CoseTestHost();
+        using var remote = new RemoteRsaKey(Mocks, host.KeyFactory);
+        var encoded = EncodeMac(host, remote.Key);
+
+        var exception = Assert.Throws<CoseException>(() =>
+            host.Serializer.Verify(encoded, VerificationParameters(remote.Key))
+        );
+
+        Assert.Equal(CoseFailureCodes.InvalidSignature, exception.FailureCode);
+    }
+
+    #endregion
+
+    #region VerifyAsync Tests
+
+    [Fact]
+    public async Task VerifyAsync_RsaOaepRecipientWithARemoteKey_VerifiesThroughTheService()
+    {
+        await using var host = new CoseTestHost();
+        using var remote = new RemoteRsaKey(Mocks, host.KeyFactory);
+        remote.SetupDecrypt();
+        var encoded = EncodeMac(host, remote.Key);
+
+        var verified = await host.Serializer.VerifyAsync(
+            encoded,
+            VerificationParameters(remote.Key),
+            CancellationToken.None
+        );
+
+        Assert.Equal(CoseMessageType.Mac, verified.MessageType);
+        Assert.Equal(Content, verified.Content.ToArray());
+        Assert.Same(remote.Key, verified.Key);
+        Assert.NotNull(verified.Recipient);
+    }
+
+    [Fact]
+    public async Task VerifyAsync_ServiceFails_Propagates()
+    {
+        await using var host = new CoseTestHost();
+        using var remote = new RemoteRsaKey(Mocks, host.KeyFactory);
+        remote.SetupDecryptFailure(new IOException("The service is unreachable."));
+        var encoded = EncodeMac(host, remote.Key);
+
+        await Assert.ThrowsAsync<IOException>(async () =>
+            await host.Serializer.VerifyAsync(
+                encoded,
+                VerificationParameters(remote.Key),
+                CancellationToken.None
+            )
+        );
+    }
+
+    [Fact]
+    public async Task VerifyAsync_ServiceThrowsCryptographicException_ReportsInvalidSignature()
+    {
+        await using var host = new CoseTestHost();
+        using var remote = new RemoteRsaKey(Mocks, host.KeyFactory);
+        remote.SetupDecryptFailure(
+            new CryptographicException("The service refused the ciphertext.")
+        );
+        var encoded = EncodeMac(host, remote.Key);
+
+        var exception = await Assert.ThrowsAsync<CoseException>(async () =>
+            await host.Serializer.VerifyAsync(
+                encoded,
+                VerificationParameters(remote.Key),
+                CancellationToken.None
+            )
+        );
+
+        Assert.Equal(CoseFailureCodes.InvalidSignature, exception.FailureCode);
+    }
+
+    [Fact]
+    public async Task VerifyAsync_FirstKeyFailsAndSecondKeyVerifies_UsesTheSecondKey()
+    {
+        await using var host = new CoseTestHost();
+        using var failing = new RemoteRsaKey(Mocks, host.KeyFactory);
+        using var working = new RemoteRsaKey(Mocks, host.KeyFactory);
+        failing.SetupDecryptFailure(
+            new CryptographicException("The service refused the ciphertext.")
+        );
+        working.SetupDecrypt();
+        var encoded = EncodeMac(host, working.Key);
+
+        var verified = await host.Serializer.VerifyAsync(
+            encoded,
+            VerificationParameters(failing.Key, working.Key),
+            CancellationToken.None
+        );
+
+        Assert.Equal(Content, verified.Content.ToArray());
+        Assert.Same(working.Key, verified.Key);
     }
 
     #endregion

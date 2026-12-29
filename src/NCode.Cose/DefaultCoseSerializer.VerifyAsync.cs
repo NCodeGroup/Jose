@@ -1,0 +1,119 @@
+// Copyright © NCode Group
+// SPDX-License-Identifier: Apache-2.0
+
+using NCode.Buffers;
+using NCode.Cose.Messages;
+using NCode.Jose.Algorithms;
+using NCode.Secrets.Keys;
+
+namespace NCode.Cose;
+
+internal partial class DefaultCoseSerializer
+{
+    /// <summary>
+    /// Verifies a message as <see cref="VerifyMessage"/> does, but unwraps a <c>COSE_Mac</c> recipient's MAC key
+    /// asynchronously.
+    /// </summary>
+    /// <returns>The verified message.</returns>
+    // See ADR-1739.
+    private async ValueTask<CoseVerifiedMessage> VerifyMessageAsync(
+        ReadOnlyMemory<byte> message,
+        CoseVerificationParameters parameters,
+        CancellationToken cancellationToken
+    )
+    {
+        ArgumentNullException.ThrowIfNull(parameters);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var parsed = ReadVerifiableMessage(message, parameters);
+        if (parsed.MessageType != CoseMessageType.Mac)
+            return VerifyParsedMessage(parsed, parameters);
+
+        return await VerifyMacAsync(parsed, parameters, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Verifies a <c>COSE_Mac</c> message as <see cref="VerifyMac"/> does, but unwraps each MAC key asynchronously.
+    /// </summary>
+    /// <returns>The verified message, the recipient included.</returns>
+    // See ADR-1739.
+    private async ValueTask<CoseVerifiedMessage> VerifyMacAsync(
+        ParsedCoseMessage parsed,
+        CoseVerificationParameters parameters,
+        CancellationToken cancellationToken
+    )
+    {
+        var mac = ReadMacMessage(parsed, parameters);
+        var eligible = GetEligibleRecipients(parsed, parameters.ValidKeyDistributionAlgorithms);
+
+        var sawCandidate = false;
+        foreach (var (recipient, recipientBinding) in eligible)
+        {
+            var keyDistribution = (KeyManagementAlgorithm)recipientBinding.JoseAlgorithm;
+            var candidates = SelectMacRecipientKeys(
+                recipient,
+                keyDistribution,
+                mac.Algorithm,
+                parameters
+            );
+            sawCandidate |= candidates.Count > 0;
+
+            foreach (var candidate in candidates)
+            {
+                var macKey = await GetMacKeyAsync(
+                        mac.Algorithm,
+                        keyDistribution,
+                        candidate,
+                        recipient,
+                        cancellationToken
+                    )
+                    .ConfigureAwait(false);
+                if (
+                    macKey is not null
+                    && TagMatches(mac.Binding, macKey, mac.Structure, parsed.Authenticator.Span)
+                )
+                    return CreateMacVerifiedMessage(mac, recipient, candidate);
+            }
+        }
+
+        throw CreateMacRecipientFailure(sawCandidate);
+    }
+
+    /// <summary>
+    /// Gets the MAC key a candidate key yields for a <c>COSE_Mac</c> recipient as <see cref="TryGetMacKey"/> does, but
+    /// unwraps it asynchronously.
+    /// </summary>
+    /// <returns>The MAC key, or <see langword="null"/> when the candidate yields none.</returns>
+    // See ADR-1739.
+    private async ValueTask<SecretKey?> GetMacKeyAsync(
+        SignatureAlgorithm macAlgorithm,
+        KeyManagementAlgorithm keyDistribution,
+        SecretKey candidate,
+        ParsedCoseLayer recipient,
+        CancellationToken cancellationToken
+    )
+    {
+        if (!keyDistribution.SupportsKeyWrapping)
+            return candidate;
+
+        var contentKeySize = Math.Max(recipient.Third.Length, 1);
+        using var lease = BufferFactory.Rent(
+            contentKeySize,
+            isSensitive: true,
+            out Memory<byte> contentKey
+        );
+        var written = await CoseContentKeys
+            .TryUnwrapAsync(
+                keyDistribution,
+                candidate,
+                recipient.Third,
+                contentKey,
+                cancellationToken
+            )
+            .ConfigureAwait(false);
+        if (written == 0)
+            return null;
+
+        return CreateMacKey(macAlgorithm, contentKey.Span[..written]);
+    }
+}

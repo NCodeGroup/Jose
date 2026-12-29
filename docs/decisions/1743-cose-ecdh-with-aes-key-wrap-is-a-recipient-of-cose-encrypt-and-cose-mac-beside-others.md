@@ -37,7 +37,7 @@ recipient like AES key wrap's, beside others.**
 
 - **(a) Keep C.5.4 refused.** Rejected: the package implements both its recipients.
 - **(b) An ECDH key-wrap recipient as the only recipient.** Rejected: it wraps a content key, as AES key wrap does.
-- **(d) The direct ECDH recipient's encoding with a derived key-encryption key and a wrap.** Chosen.
+- **(c) The direct ECDH recipient's encoding with a derived key-encryption key and a wrap.** Chosen.
 
 ## Consequences
 

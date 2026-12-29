@@ -177,6 +177,11 @@ internal partial class DefaultCoseSerializer
     /// Builds an ECDH recipient with AES key wrap (RFC 9053 §6.4): derives a key-encryption key over a context that
     /// names the key wrap, and wraps the content key under it.
     /// </summary>
+    /// <param name="recipient">The recipient to encrypt to.</param>
+    /// <param name="ecdh">The ECDH algorithm of the recipient, which names a key wrap.</param>
+    /// <param name="contentKey">The content key to wrap.</param>
+    /// <param name="parameterName">The name of the parameter that an <see cref="ArgumentException"/> reports.</param>
+    /// <returns>The recipient's layer entry, whose ciphertext is the wrapped content key.</returns>
     // See ADR-1736 and ADR-1743.
     private CoseLayerEntry NewEcdhKeyWrapRecipientEntry(
         CoseRecipient recipient,
@@ -208,6 +213,12 @@ internal partial class DefaultCoseSerializer
     /// Derives an ECDH recipient's key-encryption key with a candidate key and unwraps the content key; returns its
     /// size in bytes, or 0 when the candidate yields none.
     /// </summary>
+    /// <param name="ecdh">The ECDH algorithm of the recipient, which names a key wrap.</param>
+    /// <param name="recipient">The recipient layer to read.</param>
+    /// <param name="candidate">The candidate key of the recipient.</param>
+    /// <param name="senderKeys">The sender keys the caller accepts for an ECDH-SS recipient.</param>
+    /// <param name="contentKey">The buffer that receives the unwrapped content key.</param>
+    /// <returns>The content key size in bytes, or 0 when the candidate yields none.</returns>
     // See ADR-1736 and ADR-1743.
     private int UnwrapEcdhKey(
         CoseEcdhAlgorithm ecdh,

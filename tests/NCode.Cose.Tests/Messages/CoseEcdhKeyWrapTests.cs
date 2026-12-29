@@ -54,8 +54,29 @@ public sealed class CoseEcdhKeyWrapTests
     private static CoseRecipient Recipient(int algorithm, SecretKey key, SecretKey senderKey) =>
         new(new(key, Descriptor(algorithm)))
         {
-            SenderKey = algorithm <= CoseAlgorithmIdentifiers.EcdhSsA128Kw ? senderKey : null,
+            SenderKey = algorithm
+                is CoseAlgorithmIdentifiers.EcdhSsA128Kw
+                    or CoseAlgorithmIdentifiers.EcdhSsA192Kw
+                    or CoseAlgorithmIdentifiers.EcdhSsA256Kw
+                ? senderKey
+                : null,
         };
+
+    /// <summary>Encrypts the content to one key-wrap recipient with an A128GCM content algorithm.</summary>
+    private static byte[] EncodeEncryptTo(
+        CoseTestHost host,
+        int algorithm,
+        SecretKey publicKey,
+        SecretKey senderKey
+    ) =>
+        host.Serializer.EncodeEncrypt(
+            Content,
+            new CoseRecipients(
+                CoseAlgorithms.A128Gcm,
+                [Recipient(algorithm, publicKey, senderKey)]
+            ),
+            new CoseEncodingParameters()
+        );
 
     private static CoseDecryptionParameters DecryptionParameters(
         SecretKey key,
@@ -167,32 +188,81 @@ public sealed class CoseEcdhKeyWrapTests
         }
     }
 
-    [Theory]
-    [InlineData(CoseAlgorithmIdentifiers.EcdhEsA128Kw, false)]
-    [InlineData(CoseAlgorithmIdentifiers.EcdhSsA256Kw, true)]
-    public async Task Decrypt_OtherKeyOrNoSenderKey_FailsDecryption(int algorithm, bool dropSender)
+    [Fact]
+    public async Task Decrypt_NonMatchingPrivateKey_FailsDecryption()
+    {
+        await using var host = new CoseTestHost();
+        var publicKey = CreateKeys(host, "recipient").Public;
+        var otherKey = CreateKeys(host, "recipient").Private;
+        var (senderPrivate, senderPublic) = CreateKeys(host, "sender");
+        var encoded = EncodeEncryptTo(
+            host,
+            CoseAlgorithmIdentifiers.EcdhEsA128Kw,
+            publicKey,
+            senderPrivate
+        );
+
+        var exception = Assert.Throws<CoseException>(() =>
+            host.Serializer.Decrypt(encoded, DecryptionParameters(otherKey, senderPublic))
+        );
+
+        Assert.Equal(CoseFailureCodes.DecryptionFailed, exception.FailureCode);
+    }
+
+    [Fact]
+    public async Task Decrypt_EcdhSsWithoutSenderKey_FailsDecryption()
     {
         await using var host = new CoseTestHost();
         var (privateKey, publicKey) = CreateKeys(host, "recipient");
-        var (otherKey, _) = CreateKeys(host, "recipient");
+        var senderPrivate = CreateKeys(host, "sender").Private;
+        var encoded = EncodeEncryptTo(
+            host,
+            CoseAlgorithmIdentifiers.EcdhSsA256Kw,
+            publicKey,
+            senderPrivate
+        );
+
+        var exception = Assert.Throws<CoseException>(() =>
+            host.Serializer.Decrypt(encoded, DecryptionParameters(privateKey))
+        );
+
+        Assert.Equal(CoseFailureCodes.DecryptionFailed, exception.FailureCode);
+    }
+
+    [Theory]
+    [InlineData(CoseAlgorithmIdentifiers.EcdhEsA128Kw, false)]
+    [InlineData(CoseAlgorithmIdentifiers.EcdhSsA256Kw, true)]
+    public async Task Verify_OtherKeyOrNoSenderKey_Fails(int algorithm, bool dropSender)
+    {
+        await using var host = new CoseTestHost();
+        var (privateKey, publicKey) = CreateKeys(host, "recipient");
+        var otherKey = CreateKeys(host, "recipient").Private;
         var (senderPrivate, senderPublic) = CreateKeys(host, "sender");
-        var encoded = host.Serializer.EncodeEncrypt(
+        var encoded = host.Serializer.EncodeMac(
             Content,
             new CoseRecipients(
-                CoseAlgorithms.A128Gcm,
+                CoseAlgorithms.HmacSha256,
                 [Recipient(algorithm, publicKey, senderPrivate)]
             ),
             new CoseEncodingParameters()
         );
+        var parameters = new CoseVerificationParameters
+        {
+            ValidAlgorithms = [CoseAlgorithmIdentifiers.HmacSha256],
+            ValidKeyDistributionAlgorithms = KeyDistributionAlgorithms,
+            Keys = [dropSender ? privateKey : otherKey],
+            SenderKeys = dropSender ? [] : [senderPublic],
+        };
 
-        var parameters = dropSender
-            ? DecryptionParameters(privateKey)
-            : DecryptionParameters(otherKey, senderPublic);
         var exception = Assert.Throws<CoseException>(() =>
-            host.Serializer.Decrypt(encoded, parameters)
+            host.Serializer.Verify(encoded, parameters)
+        );
+        var asyncException = await Assert.ThrowsAsync<CoseException>(() =>
+            host.Serializer.VerifyAsync(encoded, parameters, CancellationToken.None).AsTask()
         );
 
-        Assert.Equal(CoseFailureCodes.DecryptionFailed, exception.FailureCode);
+        Assert.Equal(CoseFailureCodes.InvalidSignature, exception.FailureCode);
+        Assert.Equal(CoseFailureCodes.InvalidSignature, asyncException.FailureCode);
     }
 
     [Theory]

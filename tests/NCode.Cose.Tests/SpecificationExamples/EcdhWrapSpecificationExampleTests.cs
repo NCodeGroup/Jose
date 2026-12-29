@@ -72,7 +72,9 @@ public sealed class EcdhWrapSpecificationExampleTests
     public static TheoryData<string, string> MacExamples => Examples("03");
 
     private static byte[] Vector(string name) =>
-        CoseTestKeys.Hex((string)typeof(CoseVectors).GetField(name)!.GetRawConstantValue()!);
+        typeof(CoseVectors).GetField(name)?.GetRawConstantValue() is string value
+            ? CoseTestKeys.Hex(value)
+            : throw new InvalidOperationException($"No vector {name}.");
 
     [Theory]
     [MemberData(nameof(EncryptExamples))]

@@ -370,13 +370,17 @@ internal class DefaultSdJwtVerifier : ISdJwtVerifier
             keyBinding = keyBindingResult.KeyBinding;
         }
 
-        // The status is checked after every other rule, so a refused presentation fetches no list (ADR-1732).
+        // The status is checked after every other rule, so a refused presentation fetches no list (ADR-1732), and a
+        // status the check accepted unread is reported on the result (ADR-1738).
+        var isStatusUnavailable = false;
         if (parameters.StatusCheck is { } statusCheck)
         {
-            var statusFailure = await CheckStatusAsync(payload, statusCheck, cancellationToken)
+            var statusOutcome = await CheckStatusAsync(payload, statusCheck, cancellationToken)
                 .ConfigureAwait(false);
-            if (statusFailure is not null)
-                return statusFailure;
+            if (!statusOutcome.IsValid)
+                return statusOutcome.Failure;
+
+            isStatusUnavailable = statusOutcome.IsStatusUnavailable;
         }
 
         var claims = JsonSerializer.SerializeToElement(
@@ -391,22 +395,24 @@ internal class DefaultSdJwtVerifier : ISdJwtVerifier
             keyBinding,
             credentialType,
             credentialTypeAliases,
-            issuerCertificateSubject
+            issuerCertificateSubject,
+            isStatusUnavailable
         );
     }
 
     /// <summary>
     /// Checks the status of a credential whose other rules have passed: reads the <c>status.status_list</c> reference of
     /// its issuer-signed payload, asks the resolver of <paramref name="check"/> for the status at its index and accepts
-    /// the credential only when that status is one the check accepts.
+    /// the credential only when that status is one the check accepts, or when the resolver could not get it and the
+    /// check accepts an unavailable status.
     /// </summary>
     /// <param name="payload">The issuer-signed payload.</param>
     /// <param name="check">The check to apply.</param>
     /// <param name="cancellationToken">A token that cancels the check.</param>
-    /// <returns>The failed result, or <c>null</c> when the status is accepted.</returns>
+    /// <returns>The outcome: the failed result, or the accepted status, read or unavailable.</returns>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> is canceled.</exception>
-    // See ADR-1732 decisions 1, 2 and 4.
-    private static async ValueTask<SdJwtVerificationResult?> CheckStatusAsync(
+    // See ADR-1732 decisions 1, 2 and 4, and ADR-1738.
+    private static async ValueTask<StatusCheckOutcome> CheckStatusAsync(
         JsonElement payload,
         SdJwtStatusCheck check,
         CancellationToken cancellationToken
@@ -414,7 +420,7 @@ internal class DefaultSdJwtVerifier : ISdJwtVerifier
     {
         if (!TryReadStatusReference(payload, out var reference))
         {
-            return SdJwtVerificationResult.Fail(
+            return StatusCheckOutcome.Fail(
                 JwtValidationFailureCodes.InvalidStatusReference,
                 "The issuer-signed JWT has no valid 'status.status_list' reference with an 'idx' and a 'uri'."
             );
@@ -436,7 +442,7 @@ internal class DefaultSdJwtVerifier : ISdJwtVerifier
             )
                 ? JwtValidationFailureCodes.StatusIndexOutOfRange
                 : JwtValidationFailureCodes.StatusListRejected;
-            return SdJwtVerificationResult.Fail(
+            return StatusCheckOutcome.Fail(
                 failureCode,
                 $"The status list was refused ({exception.FailureCode}), so the credential's status was not accepted."
             );
@@ -447,16 +453,16 @@ internal class DefaultSdJwtVerifier : ISdJwtVerifier
             )
         {
             if (check.AcceptUnavailableStatus)
-                return null;
+                return StatusCheckOutcome.Unavailable;
 
-            return SdJwtVerificationResult.Fail(
+            return StatusCheckOutcome.Fail(
                 JwtValidationFailureCodes.StatusListUnavailable,
                 "The resolver could not get the status list, so the credential's status was not checked."
             );
         }
 
         if (check.AcceptedStatuses.Contains(status))
-            return null;
+            return StatusCheckOutcome.Accepted;
 
         var statusFailureCode = status switch
         {
@@ -464,7 +470,7 @@ internal class DefaultSdJwtVerifier : ISdJwtVerifier
             TokenStatuses.Suspended => JwtValidationFailureCodes.TokenSuspended,
             _ => JwtValidationFailureCodes.TokenStatusRefused,
         };
-        return SdJwtVerificationResult.Fail(
+        return StatusCheckOutcome.Fail(
             statusFailureCode,
             $"The status of the credential is 0x{status:X2}."
         );

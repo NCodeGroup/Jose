@@ -39,7 +39,8 @@ public sealed class SdJwtVerificationResult
     ) => Success(sdJwt, issuerJwt, claims, disclosures, keyBinding, null, [], null);
 
     /// <summary>
-    /// Creates the result of a presentation that passed every check.
+    /// Creates the result of a presentation that passed every check, whose status, when a status check applied, was
+    /// read: its <see cref="IsStatusUnavailable"/> is <see langword="false"/>.
     /// </summary>
     /// <param name="sdJwt">The parsed presentation.</param>
     /// <param name="issuerJwt">The decoded issuer-signed JWT.</param>
@@ -64,6 +65,48 @@ public sealed class SdJwtVerificationResult
         IReadOnlyCollection<string> credentialTypeAliases,
         string? issuerCertificateSubject
     ) =>
+        Success(
+            sdJwt,
+            issuerJwt,
+            claims,
+            disclosures,
+            keyBinding,
+            credentialType,
+            credentialTypeAliases,
+            issuerCertificateSubject,
+            isStatusUnavailable: false
+        );
+
+    /// <summary>
+    /// Creates the result of a presentation that passed every check, saying whether its status check accepted the
+    /// credential while the resolver could not get its status.
+    /// </summary>
+    /// <param name="sdJwt">The parsed presentation.</param>
+    /// <param name="issuerJwt">The decoded issuer-signed JWT.</param>
+    /// <param name="claims">The claims with every disclosure resolved into place and the selective disclosure members
+    /// removed.</param>
+    /// <param name="disclosures">Each presented disclosure, resolved to its place in <paramref name="claims"/>.</param>
+    /// <param name="keyBinding">The verified Key Binding JWT, or <c>null</c> when none was required.</param>
+    /// <param name="credentialType">The <c>vct</c> of the credential under a profile that requires it, or
+    /// <c>null</c>.</param>
+    /// <param name="credentialTypeAliases">The <c>aka_vcts</c> of the credential; empty when it has none.</param>
+    /// <param name="issuerCertificateSubject">The subject of the <c>x5c</c> end-entity certificate whose key verified
+    /// the issuer-signed JWT, or <c>null</c>.</param>
+    /// <param name="isStatusUnavailable">Whether the status check accepted the credential while the resolver could not
+    /// get its status.</param>
+    /// <returns>The result.</returns>
+    // See ADR-1738 decision 2.
+    internal static SdJwtVerificationResult Success(
+        SelectiveDisclosureJwt sdJwt,
+        DecodedJwt issuerJwt,
+        JsonElement claims,
+        IReadOnlyCollection<DisclosedClaim> disclosures,
+        SdJwtKeyBinding? keyBinding,
+        string? credentialType,
+        IReadOnlyCollection<string> credentialTypeAliases,
+        string? issuerCertificateSubject,
+        bool isStatusUnavailable
+    ) =>
         new()
         {
             SdJwt = sdJwt,
@@ -74,6 +117,7 @@ public sealed class SdJwtVerificationResult
             CredentialType = credentialType,
             CredentialTypeAliases = [.. credentialTypeAliases],
             IssuerCertificateSubject = issuerCertificateSubject,
+            IsStatusUnavailable = isStatusUnavailable,
         };
 
     /// <summary>
@@ -161,4 +205,14 @@ public sealed class SdJwtVerificationResult
     /// </summary>
     [Experimental("NCJEXP0001")]
     public string? IssuerCertificateSubject { get; private init; }
+
+    /// <summary>
+    /// Gets a value indicating whether the credential passed its status check unread: the resolver of the
+    /// <see cref="SdJwtVerificationParameters.StatusCheck"/> could not get its status, and the check's
+    /// <see cref="SdJwtStatusCheck.AcceptUnavailableStatus"/> accepted it all the same, so a revoked or suspended
+    /// credential may have passed; <see langword="false"/> when its status was read, when no status check applied, or
+    /// when the presentation is invalid.
+    /// </summary>
+    [Experimental("NCJEXP0002")]
+    public bool IsStatusUnavailable { get; private init; }
 }

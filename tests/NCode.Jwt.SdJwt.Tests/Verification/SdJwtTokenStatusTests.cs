@@ -338,7 +338,7 @@ public sealed class SdJwtTokenStatusTests : BaseTests
     }
 
     [Fact]
-    public async Task VerifyAsync_WithAStatusCheckThatAcceptsAnUnreachableListWhenReachable_ReportsTheStatusRead()
+    public async Task VerifyAsync_WithAStatusCheckThatAcceptsUnavailableStatusWhenTheListIsReachable_ReportsTheStatusRead()
     {
         var result = await VerifyWithStatusCheckAsync(
             0,
@@ -373,7 +373,8 @@ public sealed class SdJwtTokenStatusTests : BaseTests
             .Setup(x =>
                 x.ResolveStatusAsync(It.IsAny<StatusListReference>(), It.IsAny<CancellationToken>())
             )
-            .ThrowsAsync(new InvalidOperationException("The status store is offline."));
+            .ThrowsAsync(new InvalidOperationException("The status store is offline."))
+            .Verifiable();
 
         var result = await VerifyWithResolverAsync(
             resolver,
@@ -385,6 +386,7 @@ public sealed class SdJwtTokenStatusTests : BaseTests
 
         Assert.True(result.IsValid, result.FailureReason);
         Assert.True(result.IsStatusUnavailable);
+        resolver.Verify();
     }
 
     [Fact]

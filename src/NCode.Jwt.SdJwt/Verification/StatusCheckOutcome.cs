@@ -12,6 +12,12 @@ namespace NCode.Jwt.SdJwt.Verification;
 // See ADR-1738.
 internal readonly struct StatusCheckOutcome
 {
+    /// <summary>
+    /// Initializes a new instance of the <see cref="StatusCheckOutcome"/> struct, with the flag and the failure
+    /// the factories give it; a failure never has the flag set.
+    /// </summary>
+    /// <param name="isStatusUnavailable">Whether the resolver could not get the status.</param>
+    /// <param name="failure">The failure the verifier returns, or <c>null</c> when the check accepted the status.</param>
     private StatusCheckOutcome(bool isStatusUnavailable, SdJwtVerificationResult? failure)
     {
         IsStatusUnavailable = isStatusUnavailable;

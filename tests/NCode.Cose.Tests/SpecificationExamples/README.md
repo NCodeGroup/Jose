@@ -30,6 +30,7 @@ examples only verify or decrypt.
     `SignSpecificationExampleTests`, from `RFC8152/Appendix_C_1_1.json`, `Appendix_C_1_2.json` and
     `Appendix_C_1_4.json`.
   - C.2.1: `Rfc9052C21Sign1`, in `Sign1SpecificationExampleTests`, from `RFC8152/Appendix_C_2_1.json`.
+  - C.3.1: `Rfc9052C31Encrypt`, in `EcdhSpecificationExampleTests`, from `RFC8152/Appendix_C_3_1.json`.
   - C.4.1: `Rfc9052C41Encrypt0`, in `AeadSpecificationExampleTests`, from `RFC8152/Appendix_C_4_1.json`, with the key
     `our-secret2`.
   - C.4.2: `Rfc9052C42Encrypt0`, in `PartialIvSpecificationExampleTests`, from `RFC8152/Appendix_C_4_2.json`, with
@@ -51,7 +52,8 @@ examples only verify or decrypt.
     `CwtSpecificationExampleTests`. Both decrypt, and A.6 validates.
 - [RFC 9338 Appendix A](https://www.rfc-editor.org/rfc/rfc9338#appendix-A): A.1.1, A.2.1, A.3.1, A.4.1, A.5.1 and
   A.6.1, as `CountersignedSign`, `CountersignedSign1`, `CountersignedEncrypt`, `CountersignedEncrypt0`,
-  `CountersignedMac` and `CountersignedMac0`, in `CoseCountersignatureVerifyTests` and `CoseCountersignTests`.
+  `CountersignedMac` and `CountersignedMac0`, in `CoseCountersignatureVerifyTests` and `CoseCountersignTests`; A.3.1
+  decrypts in `EcdhSpecificationExampleTests` too.
 - The cose-wg Examples repository:
   - `ecdsa-examples`: `ecdsa-01.json` as `V4Sign`, in `CoseSignTests`; `ecdsa-02.json`, `ecdsa-03.json` and
     `ecdsa-04.json` as `CoseWgEcdsa02` to `CoseWgEcdsa04`, in `SignSpecificationExampleTests`; and `ecdsa-sig-01.json`
@@ -114,6 +116,7 @@ examples only verify or decrypt.
     `CoseWgChaChaPoly01`, in `AeadSpecificationExampleTests`. `aes-ccm-05.json` to `aes-ccm-08.json` name the
     recipient key `our-secret` while their files give the key `sec-256`, so the tests give it the identifier its
     message names, and a key of the other AES size fails with `key_not_found`.
+  - `ecdh-direct-examples`: `p256-hkdf-512-02.json` as `CoseWgP256Hkdf51202`, in `EcdhSpecificationExampleTests`.
   - `CWT`: `A_3.json`, `A_4.json` and `A_7.json`, the RFC 8392 examples above.
 
 ## Refused
@@ -126,9 +129,10 @@ These examples run, and fail with the failure code their test names, because the
   since `alg` must be protected
   ([ADR-1409](../../../docs/decisions/1409-cose-messages-are-an-opt-in-package-family-over-system-formats-cbor-and-the-familys-keys-and-algorithms.md)
   decision 5).
-- A recipient with a protected bucket: RFC 9052 Appendix C.5.4 and RFC 9338 Appendix A.3.1 fail with
-  `invalid_header`, since a recipient's protected bucket is empty (ADR-1409 decision 5), although C.5.4's second
-  recipient is an AES key wrap one the package implements.
+- A recipient with a protected bucket under an algorithm other than ECDH-ES with HKDF: RFC 9052 Appendix C.5.4 fails
+  with `invalid_header`, since its first recipient is ECDH-ES + A128KW
+  ([ADR-1735](../../../docs/decisions/1735-cose-ecdh-es-derives-its-content-key-with-hkdf-over-the-registered-key-agreements.md)
+  decision 3), although its second recipient is an AES key wrap one the package implements.
 - A Partial IV without a Base IV: `aes-gcm-examples/aes-gcm-05.json` fails with `invalid_header` when the parameters
   give no Base IV (ADR-1737 decision 2); `PartialIvSpecificationExampleTests` decrypts it with its Base IV.
 - ES512 with a P-256 key: `ecdsa-examples/ecdsa-04.json` and `ecdsa-sig-04.json` fail with `key_not_found`, since the
@@ -150,14 +154,14 @@ These examples run, and fail with the failure code their test names, because the
   - AES-CBC-MAC: every file of `cbc-mac-examples`, `aes-wrap-examples/aes-wrap-128-01.json`, `aes-wrap-128-02.json`,
     `aes-wrap-192-01.json`, `aes-wrap-192-02.json`, `aes-wrap-256-01.json` and `aes-wrap-256-02.json`, and RFC 9052
     Appendix C.5.1, C.5.3 and C.6.1.
-  - ECDH-ES and ECDH-SS, with or without AES key wrap: every file of `ecdh-direct-examples`, `ecdh-wrap-examples` and
-    `X25519-tests`, and RFC 9052 Appendix C.3.1, C.3.3 and C.5.2.
+  - ECDH-ES and ECDH-SS, with or without AES key wrap: every other file of `ecdh-direct-examples`, every file of
+    `ecdh-wrap-examples` and `X25519-tests`, and RFC 9052 Appendix C.3.3 and C.5.2.
   - Direct with HKDF: every file of `hkdf-aes-examples` and `hkdf-hmac-sha-examples`, and RFC 9052 Appendix C.3.2.
   - HSS-LMS: every file of `hashsig`.
 - The cose-wg `CWT/A_5.json` and `CWT/A_6.json`: they encrypt without the `kid` and with other nonces than RFC 8392
   Appendix A.5 and A.6, which the tests check as the RFC gives them.
 - RFC 9052 Appendix B, the `RFC8152/Appendix_B.json` file: a recipient with recipients of its own, which the package
-  refuses (ADR-1409 decision 5), over ECDH-ES, which it doesn't implement.
+  refuses (ADR-1409 decision 5), over ECDH-ES with AES key wrap, which it doesn't implement.
 - RFC 8152's countersignatures, labels 7 and 9: every file of `countersign` and `countersign1`, and
   `RFC8152/Appendix_C_1_3.json` and `Appendix_C_3_3.json`, the RFC 8152 Appendix C.1.3 and C.3.3 that RFC 9052 drops,
   the second over ECDH-ES too. RFC 9338 replaced them with labels 11 and 12, and the package leaves 7 and 9 unprocessed

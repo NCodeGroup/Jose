@@ -6,6 +6,15 @@ const NCode.Cose.Algorithms.CoseAlgorithmIdentifiers.A192Gcm = 2 -> int
 const NCode.Cose.Algorithms.CoseAlgorithmIdentifiers.A192Kw = -4 -> int
 const NCode.Cose.Algorithms.CoseAlgorithmIdentifiers.A256Gcm = 3 -> int
 const NCode.Cose.Algorithms.CoseAlgorithmIdentifiers.A256Kw = -5 -> int
+const NCode.Cose.Algorithms.CoseAlgorithmIdentifiers.AesCcm16Tag128Key128 = 30 -> int
+const NCode.Cose.Algorithms.CoseAlgorithmIdentifiers.AesCcm16Tag128Key256 = 31 -> int
+const NCode.Cose.Algorithms.CoseAlgorithmIdentifiers.AesCcm16Tag64Key128 = 10 -> int
+const NCode.Cose.Algorithms.CoseAlgorithmIdentifiers.AesCcm16Tag64Key256 = 11 -> int
+const NCode.Cose.Algorithms.CoseAlgorithmIdentifiers.AesCcm64Tag128Key128 = 32 -> int
+const NCode.Cose.Algorithms.CoseAlgorithmIdentifiers.AesCcm64Tag128Key256 = 33 -> int
+const NCode.Cose.Algorithms.CoseAlgorithmIdentifiers.AesCcm64Tag64Key128 = 12 -> int
+const NCode.Cose.Algorithms.CoseAlgorithmIdentifiers.AesCcm64Tag64Key256 = 13 -> int
+const NCode.Cose.Algorithms.CoseAlgorithmIdentifiers.ChaCha20Poly1305 = 24 -> int
 const NCode.Cose.Algorithms.CoseAlgorithmIdentifiers.Direct = -6 -> int
 const NCode.Cose.Algorithms.CoseAlgorithmIdentifiers.Ed25519 = -19 -> int
 const NCode.Cose.Algorithms.CoseAlgorithmIdentifiers.Ed448 = -53 -> int
@@ -442,6 +451,15 @@ static NCode.Cose.Algorithms.CoseAlgorithms.A192Gcm.get -> NCode.Cose.Algorithms
 static NCode.Cose.Algorithms.CoseAlgorithms.A192Kw.get -> NCode.Cose.Algorithms.CoseAlgorithm!
 static NCode.Cose.Algorithms.CoseAlgorithms.A256Gcm.get -> NCode.Cose.Algorithms.CoseAlgorithm!
 static NCode.Cose.Algorithms.CoseAlgorithms.A256Kw.get -> NCode.Cose.Algorithms.CoseAlgorithm!
+static NCode.Cose.Algorithms.CoseAlgorithms.AesCcm16Tag128Key128.get -> NCode.Cose.Algorithms.CoseAlgorithm!
+static NCode.Cose.Algorithms.CoseAlgorithms.AesCcm16Tag128Key256.get -> NCode.Cose.Algorithms.CoseAlgorithm!
+static NCode.Cose.Algorithms.CoseAlgorithms.AesCcm16Tag64Key128.get -> NCode.Cose.Algorithms.CoseAlgorithm!
+static NCode.Cose.Algorithms.CoseAlgorithms.AesCcm16Tag64Key256.get -> NCode.Cose.Algorithms.CoseAlgorithm!
+static NCode.Cose.Algorithms.CoseAlgorithms.AesCcm64Tag128Key128.get -> NCode.Cose.Algorithms.CoseAlgorithm!
+static NCode.Cose.Algorithms.CoseAlgorithms.AesCcm64Tag128Key256.get -> NCode.Cose.Algorithms.CoseAlgorithm!
+static NCode.Cose.Algorithms.CoseAlgorithms.AesCcm64Tag64Key128.get -> NCode.Cose.Algorithms.CoseAlgorithm!
+static NCode.Cose.Algorithms.CoseAlgorithms.AesCcm64Tag64Key256.get -> NCode.Cose.Algorithms.CoseAlgorithm!
+static NCode.Cose.Algorithms.CoseAlgorithms.ChaCha20Poly1305.get -> NCode.Cose.Algorithms.CoseAlgorithm!
 static NCode.Cose.Algorithms.CoseAlgorithms.Direct.get -> NCode.Cose.Algorithms.CoseAlgorithm!
 static NCode.Cose.Algorithms.CoseAlgorithms.Ed25519.get -> NCode.Cose.Algorithms.CoseAlgorithm!
 static NCode.Cose.Algorithms.CoseAlgorithms.Ed448.get -> NCode.Cose.Algorithms.CoseAlgorithm!

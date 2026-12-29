@@ -38,6 +38,8 @@ implementations.
 - [ADR-1683](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1683-the-cose-and-cwt-parameters-and-options-own-their-collections-and-an-anchored-chain-builds-from-the-policy-it-checks.md):
   the COSE and CWT parameters and options own their collections, and an anchored chain builds from the policy it
   checks.
+- [ADR-1733](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1733-cose-and-cwt-decrypt-asynchronously-so-a-recipient-key-in-a-key-management-service-unwraps-the-content-key.md):
+  COSE and CWT decrypt asynchronously, so a recipient key in a key management service unwraps the content key.
 - [Support and compatibility policy](https://jose.ncode.io/reference/support-policy/): what a version number promises,
   which .NET releases the packages target, which versions get security fixes and how a public API is deprecated and
   removed.

@@ -494,6 +494,13 @@ internal partial class DefaultCoseSerializer
         return binding;
     }
 
+    /// <summary>
+    /// Resolves the key distribution algorithm of each recipient of a message that is written, and checks that a direct
+    /// recipient is the only one and that only an ECDH-SS recipient has a sender key.
+    /// </summary>
+    /// <param name="recipients">The recipients of the message.</param>
+    /// <returns>The key distribution algorithm of each recipient, in order.</returns>
+    /// <exception cref="ArgumentException">A recipient or the set of recipients is not valid for the message.</exception>
     private List<KeyManagementAlgorithm> GetRecipientAlgorithms(CoseRecipients recipients)
     {
         if (recipients.Recipients.Length > Options.MaxRecipients)
@@ -514,6 +521,16 @@ internal partial class DefaultCoseSerializer
             )
                 throw new ArgumentException(
                     "A recipient algorithm is not a registered key distribution algorithm that suits its key.",
+                    nameof(recipients)
+                );
+
+            // See ADR-1742.
+            if (
+                recipient.SenderKey is not null
+                && algorithm is not CoseEcdhAlgorithm { IsStatic: true, SupportsKeyWrapping: false }
+            )
+                throw new ArgumentException(
+                    "Only an ECDH-SS recipient takes a sender key.",
                     nameof(recipients)
                 );
 

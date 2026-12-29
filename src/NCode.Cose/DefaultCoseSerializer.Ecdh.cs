@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Collections.Frozen;
+using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
 using NCode.Buffers;
 using NCode.Cose.Algorithms;
@@ -48,15 +49,22 @@ internal partial class DefaultCoseSerializer
     private const int BitsPerByte = 8;
 
     /// <summary>
-    /// Builds a direct ECDH-ES recipient (RFC 9053 §6.3.1) and derives the content key into it.
+    /// The size of the PartyU nonce an ECDH-SS recipient draws when the caller gives no salt and no nonce, in bytes.
+    /// </summary>
+    private const int StaticNonceSizeBytes = 64;
+
+    /// <summary>
+    /// Builds a direct ECDH-ES or ECDH-SS recipient (RFC 9053 §6.3) and derives the content key into it.
     /// </summary>
     /// <param name="recipient">The recipient to encrypt to.</param>
-    /// <param name="ecdh">The ECDH-ES algorithm of the recipient.</param>
+    /// <param name="ecdh">The ECDH-ES or ECDH-SS algorithm of the recipient.</param>
     /// <param name="contentAlgorithm">The identifier of the content algorithm, which the key derivation binds.</param>
     /// <param name="contentKey">The span that receives the derived content key; its length sets the key size.</param>
     /// <param name="parameterName">The name of the parameter that an <see cref="ArgumentException"/> reports.</param>
-    /// <returns>The recipient's layer entry, with its ephemeral key and an empty ciphertext.</returns>
-    // See ADR-1735.
+    /// <returns>
+    /// The recipient's layer entry, with its ephemeral key or its static sender key and an empty ciphertext.
+    /// </returns>
+    // See ADR-1735 and ADR-1742.
     private CoseLayerEntry NewEcdhRecipientEntry(
         CoseRecipient recipient,
         CoseEcdhAlgorithm ecdh,
@@ -74,6 +82,15 @@ internal partial class DefaultCoseSerializer
         if (recipient.UnprotectedHeaders.ContainsKey(CoseHeaderLabels.EphemeralKey))
             throw new ArgumentException(
                 "The ephemeral key header parameter is set by the library.",
+                parameterName
+            );
+
+        if (
+            recipient.UnprotectedHeaders.ContainsKey(CoseHeaderLabels.StaticKey)
+            || recipient.UnprotectedHeaders.ContainsKey(CoseHeaderLabels.StaticKeyId)
+        )
+            throw new ArgumentException(
+                "The static key and static key id header parameters are set by the library.",
                 parameterName
             );
 
@@ -100,6 +117,16 @@ internal partial class DefaultCoseSerializer
             [CoseHeaderLabels.Algorithm] = algorithm,
         };
         var protectedBytes = CborMapWriter.EncodeProtected(protectedHeaders);
+
+        SecretKey? senderKey = null;
+        if (ecdh.IsStatic)
+            senderKey = AddStaticSender(
+                recipient,
+                ecdh,
+                keyAgreement,
+                unprotectedHeaders,
+                parameterName
+            );
 
         ReadOnlyMemory<byte> salt;
         byte[] context;
@@ -129,13 +156,116 @@ internal partial class DefaultCoseSerializer
             isSensitive: true,
             out Span<byte> sharedSecret
         );
-        unprotectedHeaders[CoseHeaderLabels.EphemeralKey] = AgreeEphemeral(
-            keyAgreement,
-            recipientKey,
-            sharedSecret
-        );
+        if (senderKey is null)
+        {
+            unprotectedHeaders[CoseHeaderLabels.EphemeralKey] = AgreeEphemeral(
+                keyAgreement,
+                recipientKey,
+                sharedSecret
+            );
+        }
+        else
+        {
+            AgreeStatic(keyAgreement, senderKey, recipientKey, sharedSecret, parameterName);
+        }
+
         ecdh.DeriveKey(sharedSecret, salt.Span, context, contentKey);
         return new CoseLayerEntry(protectedBytes, unprotectedHeaders, []);
+    }
+
+    /// <summary>
+    /// Checks the sender key of an ECDH-SS recipient and adds the headers that name it, and a PartyU nonce when the
+    /// caller gave no salt and no nonce.
+    /// </summary>
+    /// <param name="recipient">The recipient to encrypt to.</param>
+    /// <param name="ecdh">The ECDH-SS algorithm of the recipient.</param>
+    /// <param name="keyAgreement">The key agreement that accepts the recipient's key.</param>
+    /// <param name="unprotectedHeaders">The unprotected headers that receive the sender and the nonce.</param>
+    /// <param name="parameterName">The name of the parameter that an <see cref="ArgumentException"/> reports.</param>
+    /// <returns>The sender key.</returns>
+    // See ADR-1742.
+    private SecretKey AddStaticSender(
+        CoseRecipient recipient,
+        CoseEcdhAlgorithm ecdh,
+        IEcdhKeyAgreement keyAgreement,
+        Dictionary<CoseLabel, CoseValue> unprotectedHeaders,
+        string parameterName
+    )
+    {
+        var senderKey = recipient.SenderKey
+            ?? throw new ArgumentException(
+                "An ECDH-SS recipient needs a sender key.",
+                parameterName
+            );
+
+        if (
+            !ecdh.TryGetKeyAgreement(senderKey, out var senderAgreement)
+            || !ReferenceEquals(senderAgreement, keyAgreement)
+        )
+            throw new ArgumentException(
+                "The key agreement that accepts the recipient key does not accept the sender key.",
+                parameterName
+            );
+
+        if (
+            !unprotectedHeaders.ContainsKey(CoseHeaderLabels.Salt)
+            && !unprotectedHeaders.ContainsKey(CoseHeaderLabels.PartyUNonce)
+        )
+        {
+            var nonce = new byte[StaticNonceSizeBytes];
+            RandomSource.Fill(nonce);
+            unprotectedHeaders[CoseHeaderLabels.PartyUNonce] = CoseValue.FromByteString(nonce);
+        }
+
+        if (senderKey.KeyId is { Length: > 0 } keyId)
+        {
+            var keyIdBytes = CoseKeyIdentifiers.GetBytes(keyId);
+            unprotectedHeaders[CoseHeaderLabels.StaticKeyId] = CoseValue.FromByteString(keyIdBytes);
+        }
+        else
+        {
+            var encoded = KeyConverter.WritePublicKey(senderKey);
+            unprotectedHeaders[CoseHeaderLabels.StaticKey] = CoseValue.FromEncodedValue(encoded);
+        }
+
+        return senderKey;
+    }
+
+    /// <summary>
+    /// Agrees a shared secret between the sender's static key and the recipient's key.
+    /// </summary>
+    /// <param name="keyAgreement">The key agreement that accepts both keys.</param>
+    /// <param name="senderKey">The sender's static key.</param>
+    /// <param name="recipientKey">The recipient's key.</param>
+    /// <param name="sharedSecret">The span that receives the shared secret.</param>
+    /// <param name="parameterName">The name of the parameter that an <see cref="ArgumentException"/> reports.</param>
+    // See ADR-1742.
+    private static void AgreeStatic(
+        IEcdhKeyAgreement keyAgreement,
+        SecretKey senderKey,
+        SecretKey recipientKey,
+        Span<byte> sharedSecret,
+        string parameterName
+    )
+    {
+        try
+        {
+            keyAgreement.Agree(senderKey, recipientKey, sharedSecret);
+        }
+        catch (Exception exception)
+            when (exception
+                    is JoseException
+                        or CryptographicException
+                        or ArgumentException
+                        or InvalidOperationException
+            )
+        {
+            throw new ArgumentException(
+                "The sender key agrees no shared secret with the recipient key.",
+                parameterName,
+                exception
+            );
+        }
     }
 
     /// <summary>
@@ -198,34 +328,30 @@ internal partial class DefaultCoseSerializer
     }
 
     /// <summary>
-    /// Derives the content key of a direct ECDH-ES recipient with one of the caller's keys.
+    /// Derives the content key of a direct ECDH-ES or ECDH-SS recipient with one of the caller's keys.
     /// </summary>
-    /// <param name="ecdh">The ECDH-ES algorithm of the recipient.</param>
+    /// <param name="ecdh">The ECDH-ES or ECDH-SS algorithm of the recipient.</param>
     /// <param name="recipient">The parsed recipient.</param>
     /// <param name="candidate">The caller's key to try.</param>
+    /// <param name="senderKeys">
+    /// The sender keys the caller accepts for an ECDH-SS recipient that names its sender's static key by its key
+    /// identifier.
+    /// </param>
     /// <param name="contentAlgorithm">The identifier of the content algorithm, which the key derivation binds.</param>
     /// <param name="contentKey">The span that receives the derived content key; its length sets the key size.</param>
     /// <returns><see langword="true"/> when the key derived a content key; <see langword="false"/> when the candidate yields no content key.</returns>
-    // See ADR-1735.
+    // See ADR-1735 and ADR-1742.
     private bool TryDeriveEcdhKey(
         CoseEcdhAlgorithm ecdh,
         ParsedCoseLayer recipient,
         SecretKey candidate,
+        IReadOnlyCollection<SecretKey> senderKeys,
         int contentAlgorithm,
         Span<byte> contentKey
     )
     {
-        if (
-            !recipient.Protected.TryGetValue(CoseHeaderLabels.EphemeralKey, out var value)
-            && !recipient.Unprotected.TryGetValue(CoseHeaderLabels.EphemeralKey, out value)
-        )
-            throw new CoseException(
-                CoseFailureCodes.InvalidHeader,
-                "An ECDH-ES recipient carries no ephemeral key."
-            );
-
-        var peerKey = ReadEcdhPublicKey(value);
-        if (!ecdh.TryGetKeyAgreement(candidate, out var keyAgreement))
+        var peerKey = ReadEcdhPeerKey(ecdh, recipient, senderKeys);
+        if (peerKey is null || !ecdh.TryGetKeyAgreement(candidate, out var keyAgreement))
             return false;
 
         var salt = CoseKdfContext.ReadSalt(recipient.Protected, recipient.Unprotected);
@@ -262,12 +388,125 @@ internal partial class DefaultCoseSerializer
     }
 
     /// <summary>
-    /// Reads the ephemeral public key of a recipient, an EC2 key's compressed point included.
+    /// Reads the public key of the peer of a direct ECDH recipient: the ephemeral key of an ECDH-ES recipient, or the
+    /// static key of the sender of an ECDH-SS recipient.
     /// </summary>
-    /// <param name="value">The value of the ephemeral key header parameter.</param>
-    /// <returns>The ephemeral public key.</returns>
-    // See ADR-1735.
-    private SecretKey ReadEcdhPublicKey(CoseValue value)
+    /// <param name="ecdh">The ECDH-ES or ECDH-SS algorithm of the recipient.</param>
+    /// <param name="recipient">The parsed recipient.</param>
+    /// <param name="senderKeys">The sender keys the caller accepts, searched by key identifier.</param>
+    /// <returns>The peer's public key, or <see langword="null"/> when no accepted sender key has the key identifier.</returns>
+    // See ADR-1742.
+    private SecretKey? ReadEcdhPeerKey(
+        CoseEcdhAlgorithm ecdh,
+        ParsedCoseLayer recipient,
+        IReadOnlyCollection<SecretKey> senderKeys
+    )
+    {
+        if (!ecdh.IsStatic)
+        {
+            if (
+                !TryGetRecipientHeader(
+                    recipient,
+                    CoseHeaderLabels.EphemeralKey,
+                    out var ephemeralKey
+                )
+            )
+                throw new CoseException(
+                    CoseFailureCodes.InvalidHeader,
+                    "An ECDH-ES recipient carries no ephemeral key."
+                );
+
+            return ReadEcdhPublicKey(ephemeralKey, "ephemeral key");
+        }
+
+        var hasStaticKey = TryGetRecipientHeader(
+            recipient,
+            CoseHeaderLabels.StaticKey,
+            out var staticKey
+        );
+        var hasStaticKeyId = TryGetRecipientHeader(
+            recipient,
+            CoseHeaderLabels.StaticKeyId,
+            out var staticKeyId
+        );
+        if (hasStaticKey == hasStaticKeyId)
+            throw new CoseException(
+                CoseFailureCodes.InvalidHeader,
+                "An ECDH-SS recipient carries not exactly one of a static key and a static key id."
+            );
+
+        if (
+            !TryGetRecipientHeader(recipient, CoseHeaderLabels.Salt, out _)
+            && !TryGetRecipientHeader(recipient, CoseHeaderLabels.PartyUNonce, out _)
+        )
+            throw new CoseException(
+                CoseFailureCodes.InvalidHeader,
+                "An ECDH-SS recipient carries neither a salt nor a PartyU nonce."
+            );
+
+        if (staticKey is not null)
+            return ReadEcdhPublicKey(staticKey, "static key");
+
+        if (staticKeyId is null || !staticKeyId.TryGetByteString(out var keyIdBytes))
+            throw new CoseException(
+                CoseFailureCodes.InvalidHeader,
+                "The static key id of a recipient is not a byte string."
+            );
+
+        return FindSenderKey(ecdh, senderKeys, keyIdBytes.Span);
+    }
+
+    /// <summary>
+    /// Reads a header parameter of a recipient from its protected bucket or else its unprotected bucket.
+    /// </summary>
+    /// <param name="recipient">The parsed recipient.</param>
+    /// <param name="label">The label of the header parameter.</param>
+    /// <param name="value">The value of the header parameter, when the recipient carries it.</param>
+    /// <returns><see langword="true"/> when the recipient carries the header parameter.</returns>
+    // See ADR-1742.
+    private static bool TryGetRecipientHeader(
+        ParsedCoseLayer recipient,
+        CoseLabel label,
+        [NotNullWhen(true)] out CoseValue? value
+    ) =>
+        recipient.Protected.TryGetValue(label, out value)
+        || recipient.Unprotected.TryGetValue(label, out value);
+
+    /// <summary>
+    /// Finds the accepted sender key that has a key identifier.
+    /// </summary>
+    /// <param name="ecdh">The ECDH-SS algorithm of the recipient.</param>
+    /// <param name="senderKeys">The sender keys the caller accepts.</param>
+    /// <param name="keyId">The key identifier the recipient names.</param>
+    /// <returns>The first accepted sender key that has the key identifier and suits the algorithm, if any.</returns>
+    // See ADR-1742.
+    private static SecretKey? FindSenderKey(
+        CoseEcdhAlgorithm ecdh,
+        IReadOnlyCollection<SecretKey> senderKeys,
+        ReadOnlySpan<byte> keyId
+    )
+    {
+        foreach (var senderKey in senderKeys)
+        {
+            if (senderKey.KeyId is not { Length: > 0 } senderKeyId)
+                continue;
+
+            var senderKeyIdBytes = CoseKeyIdentifiers.GetBytes(senderKeyId);
+            if (senderKeyIdBytes.AsSpan().SequenceEqual(keyId) && ecdh.IsKeyCompatible(senderKey))
+                return senderKey;
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Reads the ephemeral or static public key of a recipient, an EC2 key's compressed point included.
+    /// </summary>
+    /// <param name="value">The value of the ephemeral key or static key header parameter.</param>
+    /// <param name="parameter">The name of the header parameter, for the failure message.</param>
+    /// <returns>The public key.</returns>
+    // See ADR-1735 and ADR-1742.
+    private SecretKey ReadEcdhPublicKey(CoseValue value, string parameter)
     {
         try
         {
@@ -288,7 +527,7 @@ internal partial class DefaultCoseSerializer
         {
             throw new CoseException(
                 CoseFailureCodes.InvalidHeader,
-                "The ephemeral key of a recipient is not a public key the package reads.",
+                $"The {parameter} of a recipient is not a public key the package reads.",
                 exception
             );
         }

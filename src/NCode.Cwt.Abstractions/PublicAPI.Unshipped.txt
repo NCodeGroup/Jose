@@ -1,1 +1,3 @@
 #nullable enable
+NCode.Cwt.Validation.CwtValidationParameters.SenderKeys.get -> System.Collections.Generic.IReadOnlyCollection<NCode.Secrets.Keys.SecretKey!>!
+NCode.Cwt.Validation.CwtValidationParameters.SenderKeys.init -> void

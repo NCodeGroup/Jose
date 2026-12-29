@@ -89,7 +89,8 @@ internal static class AlgorithmTables
 
     /// <summary>
     /// Writes the table of some COSE algorithms, ordered by their class and name, each with
-    /// the keys of the JOSE algorithm that implements it.
+    /// the keys of the algorithm that implements it: a JOSE algorithm, or the COSE package's
+    /// own AES-CCM or ChaCha20/Poly1305, which needs no other package.
     /// </summary>
     /// <param name="eachPackage">The algorithms of each composition of the packages.</param>
     /// <param name="algorithms">The COSE algorithms.</param>
@@ -105,7 +106,9 @@ internal static class AlgorithmTables
             .Select(x =>
             {
                 var jose = eachPackage[^1].FindImplementation(x);
-                var package = AlgorithmCells.PackageOf(eachPackage, jose);
+                var package = eachPackage[^1].Find(jose.Type, jose.Name) is null
+                    ? RegisteredAlgorithms.Packages[0].Name
+                    : AlgorithmCells.PackageOf(eachPackage, jose);
                 var packages =
                     package == RegisteredAlgorithms.Packages[0].Name
                         ? CosePackage

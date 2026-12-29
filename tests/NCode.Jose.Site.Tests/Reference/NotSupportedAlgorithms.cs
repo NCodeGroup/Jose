@@ -62,22 +62,6 @@ internal static class NotSupportedAlgorithms
             [-13, -12, -11, -10]
         ),
         new(
-            "COSE `10` to `13` and `30` to `33`, AES-CCM",
-            "RFC 9053 §4.2",
-            NotInCose,
-            AlgorithmType.Unspecified,
-            null,
-            [10, 11, 12, 13, 30, 31, 32, 33]
-        ),
-        new(
-            "COSE `24`, ChaCha20/Poly1305",
-            "RFC 9053 §4.3",
-            NotInCose,
-            AlgorithmType.Unspecified,
-            null,
-            [24]
-        ),
-        new(
             "COSE `14`, `15`, `25` and `26`, AES-MAC",
             "RFC 9053 §3.2",
             NotInCose,

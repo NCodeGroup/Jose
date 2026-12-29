@@ -31,7 +31,9 @@ public sealed class CoseAlgorithm
     public required CoseAlgorithmKind Kind { get; init; }
 
     /// <summary>
-    /// Gets the name of the JOSE algorithm that implements this algorithm, so that no cryptography is duplicated.
+    /// Gets the name of the algorithm that implements this algorithm: a JOSE algorithm, so that no cryptography is
+    /// duplicated, or, for AES-CCM and ChaCha20/Poly1305, which JOSE doesn't have, one the COSE package holds for COSE
+    /// alone (ADR-1734).
     /// </summary>
     public required string JoseAlgorithmName { get; init; }
 

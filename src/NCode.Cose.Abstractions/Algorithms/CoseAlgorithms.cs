@@ -334,6 +334,114 @@ public static class CoseAlgorithms
         };
 
     /// <summary>
+    /// Gets the descriptor of AES-CCM-16-64-128 (RFC 9053 §4.2), not registered by default because of its short tag.
+    /// </summary>
+    public static CoseAlgorithm AesCcm16Tag64Key128 { get; } =
+        new()
+        {
+            Identifier = CoseAlgorithmIdentifiers.AesCcm16Tag64Key128,
+            Name = "AES-CCM-16-64-128",
+            Kind = CoseAlgorithmKind.ContentEncryption,
+            JoseAlgorithmName = "AES-CCM-16-64-128",
+        };
+
+    /// <summary>
+    /// Gets the descriptor of AES-CCM-16-64-256 (RFC 9053 §4.2), not registered by default because of its short tag.
+    /// </summary>
+    public static CoseAlgorithm AesCcm16Tag64Key256 { get; } =
+        new()
+        {
+            Identifier = CoseAlgorithmIdentifiers.AesCcm16Tag64Key256,
+            Name = "AES-CCM-16-64-256",
+            Kind = CoseAlgorithmKind.ContentEncryption,
+            JoseAlgorithmName = "AES-CCM-16-64-256",
+        };
+
+    /// <summary>
+    /// Gets the descriptor of AES-CCM-64-64-128 (RFC 9053 §4.2), not registered by default because of its short tag.
+    /// </summary>
+    public static CoseAlgorithm AesCcm64Tag64Key128 { get; } =
+        new()
+        {
+            Identifier = CoseAlgorithmIdentifiers.AesCcm64Tag64Key128,
+            Name = "AES-CCM-64-64-128",
+            Kind = CoseAlgorithmKind.ContentEncryption,
+            JoseAlgorithmName = "AES-CCM-64-64-128",
+        };
+
+    /// <summary>
+    /// Gets the descriptor of AES-CCM-64-64-256 (RFC 9053 §4.2), not registered by default because of its short tag.
+    /// </summary>
+    public static CoseAlgorithm AesCcm64Tag64Key256 { get; } =
+        new()
+        {
+            Identifier = CoseAlgorithmIdentifiers.AesCcm64Tag64Key256,
+            Name = "AES-CCM-64-64-256",
+            Kind = CoseAlgorithmKind.ContentEncryption,
+            JoseAlgorithmName = "AES-CCM-64-64-256",
+        };
+
+    /// <summary>
+    /// Gets the descriptor of AES-CCM-16-128-128 (RFC 9053 §4.2).
+    /// </summary>
+    public static CoseAlgorithm AesCcm16Tag128Key128 { get; } =
+        new()
+        {
+            Identifier = CoseAlgorithmIdentifiers.AesCcm16Tag128Key128,
+            Name = "AES-CCM-16-128-128",
+            Kind = CoseAlgorithmKind.ContentEncryption,
+            JoseAlgorithmName = "AES-CCM-16-128-128",
+        };
+
+    /// <summary>
+    /// Gets the descriptor of AES-CCM-16-128-256 (RFC 9053 §4.2).
+    /// </summary>
+    public static CoseAlgorithm AesCcm16Tag128Key256 { get; } =
+        new()
+        {
+            Identifier = CoseAlgorithmIdentifiers.AesCcm16Tag128Key256,
+            Name = "AES-CCM-16-128-256",
+            Kind = CoseAlgorithmKind.ContentEncryption,
+            JoseAlgorithmName = "AES-CCM-16-128-256",
+        };
+
+    /// <summary>
+    /// Gets the descriptor of AES-CCM-64-128-128 (RFC 9053 §4.2).
+    /// </summary>
+    public static CoseAlgorithm AesCcm64Tag128Key128 { get; } =
+        new()
+        {
+            Identifier = CoseAlgorithmIdentifiers.AesCcm64Tag128Key128,
+            Name = "AES-CCM-64-128-128",
+            Kind = CoseAlgorithmKind.ContentEncryption,
+            JoseAlgorithmName = "AES-CCM-64-128-128",
+        };
+
+    /// <summary>
+    /// Gets the descriptor of AES-CCM-64-128-256 (RFC 9053 §4.2).
+    /// </summary>
+    public static CoseAlgorithm AesCcm64Tag128Key256 { get; } =
+        new()
+        {
+            Identifier = CoseAlgorithmIdentifiers.AesCcm64Tag128Key256,
+            Name = "AES-CCM-64-128-256",
+            Kind = CoseAlgorithmKind.ContentEncryption,
+            JoseAlgorithmName = "AES-CCM-64-128-256",
+        };
+
+    /// <summary>
+    /// Gets the descriptor of ChaCha20/Poly1305 (RFC 9053 §4.3).
+    /// </summary>
+    public static CoseAlgorithm ChaCha20Poly1305 { get; } =
+        new()
+        {
+            Identifier = CoseAlgorithmIdentifiers.ChaCha20Poly1305,
+            Name = "ChaCha20/Poly1305",
+            Kind = CoseAlgorithmKind.ContentEncryption,
+            JoseAlgorithmName = "ChaCha20/Poly1305",
+        };
+
+    /// <summary>
     /// Gets the descriptor of Direct use of the recipient key as the content key (RFC 9053 §6.1.1).
     /// </summary>
     public static CoseAlgorithm Direct { get; } =

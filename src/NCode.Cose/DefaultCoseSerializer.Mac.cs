@@ -112,7 +112,7 @@ internal partial class DefaultCoseSerializer
         // See ADR-1742.
         if (algorithms[0] is CoseEcdhAlgorithm { SupportsKeyWrapping: false } ecdh)
         {
-            var macKeySize = macAlgorithm.HashAlgorithmName.GetHashSizeBits() >> 3;
+            var macKeySize = macAlgorithm.HashAlgorithmName.GetHashSizeBits() / BitsPerByte;
             using var lease = BufferFactory.Rent(
                 macKeySize,
                 isSensitive: true,
@@ -145,7 +145,7 @@ internal partial class DefaultCoseSerializer
         }
         else
         {
-            var contentKeySize = macAlgorithm.HashAlgorithmName.GetHashSizeBits() >> 3;
+            var contentKeySize = macAlgorithm.HashAlgorithmName.GetHashSizeBits() / BitsPerByte;
             using var lease = BufferFactory.Rent(
                 contentKeySize,
                 isSensitive: true,
@@ -471,7 +471,7 @@ internal partial class DefaultCoseSerializer
         IReadOnlyCollection<SecretKey> senderKeys
     )
     {
-        var macKeySize = mac.Algorithm.HashAlgorithmName.GetHashSizeBits() >> 3;
+        var macKeySize = mac.Algorithm.HashAlgorithmName.GetHashSizeBits() / BitsPerByte;
         using var lease = BufferFactory.Rent(
             macKeySize,
             isSensitive: true,

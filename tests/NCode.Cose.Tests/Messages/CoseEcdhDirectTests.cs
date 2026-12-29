@@ -639,6 +639,33 @@ public sealed class CoseEcdhDirectTests
     }
 
     [Fact]
+    public async Task Decrypt_EcdhSsSenderKeyOfIncompatibleType_FailsDecryption()
+    {
+        await using var host = new CoseTestHost();
+        var (privateKey, publicKey) = CreateKeys(host, "P-256");
+        var senderPrivate = CreateSenderKeys(host, "P-256").Private;
+        var encoded = host.Serializer.EncodeEncrypt(
+            Content,
+            StaticRecipients(CoseAlgorithms.A128Gcm, publicKey, senderPrivate),
+            new CoseEncodingParameters()
+        );
+        var symmetricSender = CoseTestKeys.CreateSymmetric(
+            host.KeyFactory,
+            CoseTestKeys.AesKey,
+            "sender"
+        );
+
+        var exception = Assert.Throws<CoseException>(() =>
+            host.Serializer.Decrypt(
+                encoded,
+                SenderDecryptionParameters(privateKey, symmetricSender)
+            )
+        );
+
+        Assert.Equal(CoseFailureCodes.DecryptionFailed, exception.FailureCode);
+    }
+
+    [Fact]
     public async Task Decrypt_KeyAgreementThrowsForOneKey_TriesTheNextKey()
     {
         await using var host = new CoseTestHost();

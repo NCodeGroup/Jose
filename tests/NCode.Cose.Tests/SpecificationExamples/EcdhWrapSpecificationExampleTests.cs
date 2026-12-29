@@ -10,8 +10,9 @@ namespace NCode.Cose.Tests.SpecificationExamples;
 
 /// <summary>
 /// Proves the ECDH + AES key wrap recipients against RFC 9052 Appendices C.3.3 and C.5.4 and the cose-wg
-/// <c>ecdh-wrap-examples</c>: each decrypts or verifies as published (ADR-1743), and C.3.3 and each ECDH-ES file is
-/// written again from its published content key, IV and ephemeral key.
+/// <c>ecdh-wrap-examples</c>: each decrypts or verifies as published (ADR-1743), C.3.3 and each ECDH-ES file is written
+/// again from its published content key, IV and ephemeral key, and each ECDH-SS file from its content key, IV and
+/// sender key in every byte but the nonce the writer adds and the wrapped key that nonce changes (ADR-1747).
 /// </summary>
 public sealed class EcdhWrapSpecificationExampleTests
 {
@@ -43,6 +44,24 @@ public sealed class EcdhWrapSpecificationExampleTests
     // The static key id entry, label -3, that C.3.3 writes before the key id entry.
     private const string PeregrinEntry =
         "225821706572656772696E2E746F6F6B407475636B626F726F7567682E6578616D706C65";
+
+    // The sender keys of the ECDH-SS files, which each file's sender_key gives without a key id.
+    private const string StaticP256X =
+        "EDCBD809C754DB6582C16D6D65747C8AECC92D619C778EB17F13B55C9B3E48F5";
+    private const string StaticP256Y =
+        "0F38495E0CFD448E93B1E366C047CBA0D567B3C526BCE36C3F3403A29D9D2A8A";
+    private const string StaticP256D =
+        "52AAF87DACBFA9843293070D081D9E7E3FCD15A411450FBA7C7666EFADE3B79C";
+    private const string StaticP521X =
+        "00F3F5B480B5132DBFFF869E920D3A9E27292B7BAF4042D7EC73DA6545D87F6A9DF9809866547B2FA46A5B40A21A336FF6EC89E6CAF17516FF4ADF3BA706DF671E01";
+    private const string StaticP521Y =
+        "01031EEFEC44BB9B38F6C2E2157206B18E0556003115EE875B59D3DECA8E72A82416CD3F63B7D6A4390018B7353A0DD0AA6B7BFBCFBB7747D35B59CDB5FE5126A74C";
+    private const string StaticP521D =
+        "01FF48B111A54FA03E88F060692BA48F207A0342CFE864DCC3DC0EF9EEF5C947CC6DBF5824C9E3605AB50C18E3BF1132237E668CFFA4D75E705B4ABD2F160FBE546D";
+
+    // The PartyU nonce the tests give the writer for an ECDH-SS recipient, 64 bytes, the size it draws.
+    private const string StaticNonce =
+        "000102030405060708090A0B0C0D0E0F101112131415161718191A1B1C1D1E1F202122232425262728292A2B2C2D2E2F303132333435363738393A3B3C3D3E3F";
 
     private const string Meriadoc = "meriadoc.brandybuck@buckland.example";
     private const string Peregrin = "peregrin.took@tuckborough.example";
@@ -194,10 +213,99 @@ public sealed class EcdhWrapSpecificationExampleTests
             },
         };
 
+    /// <summary>
+    /// Gets each ECDH-SS file with the content key its <c>rng_stream</c> publishes, the same content key as the ECDH-ES file
+    /// of the same curve, size and number.
+    /// </summary>
+    public static TheoryData<string, string> StaticExamples { get; } =
+        new()
+        {
+            { "CoseWgP256SsWrap12801", "B2353161740AACF1F7163647984B522A" },
+            {
+                "CoseWgP256SsWrap12802",
+                "B2353161740AACF1F7163647984B522A848DF1C3C9CF4DF2FE6C632BF7886413"
+            },
+            {
+                "CoseWgP256SsWrap12803",
+                "02D1F7E6F26C43D4868D87CEB2353161740AACF1F7163647984B522A848DF1C3C9CF4DF2FE6C632BF7886413F76E8852ABCA4C9227ACD61EF964FD23C019452B"
+            },
+            { "CoseWgP256SsWrap19201", "B2353161740AACF1F7163647984B522A" },
+            {
+                "CoseWgP256SsWrap19202",
+                "B2353161740AACF1F7163647984B522A848DF1C3C9CF4DF2FE6C632BF7886413"
+            },
+            {
+                "CoseWgP256SsWrap19203",
+                "02D1F7E6F26C43D4868D87CEB2353161740AACF1F7163647984B522A848DF1C3C9CF4DF2FE6C632BF7886413F76E8852ABCA4C9227ACD61EF964FD23C019452B"
+            },
+            { "CoseWgP256SsWrap25601", "B2353161740AACF1F7163647984B522A" },
+            {
+                "CoseWgP256SsWrap25602",
+                "B2353161740AACF1F7163647984B522A848DF1C3C9CF4DF2FE6C632BF7886413"
+            },
+            {
+                "CoseWgP256SsWrap25603",
+                "02D1F7E6F26C43D4868D87CEB2353161740AACF1F7163647984B522A848DF1C3C9CF4DF2FE6C632BF7886413F76E8852AE66183B507368707ACC0A825C900826"
+            },
+            { "CoseWgP521SsWrap12801", "B2353161740AACF1F7163647984B522A" },
+            {
+                "CoseWgP521SsWrap12802",
+                "B2353161740AACF1F7163647984B522A848DF1C3C9CF4DF2FE6C632BF7886413"
+            },
+            {
+                "CoseWgP521SsWrap12803",
+                "02D1F7E6F26C43D4868D87CEB2353161740AACF1F7163647984B522A848DF1C3C9CF4DF2FE6C632BF7886413F76E8852C2772BFB570B2D11D2CD3C5B6888AFEF"
+            },
+            { "CoseWgP521SsWrap19201", "B2353161740AACF1F7163647984B522A" },
+            {
+                "CoseWgP521SsWrap19202",
+                "B2353161740AACF1F7163647984B522A848DF1C3C9CF4DF2FE6C632BF7886413"
+            },
+            {
+                "CoseWgP521SsWrap19203",
+                "02D1F7E6F26C43D4868D87CEB2353161740AACF1F7163647984B522A848DF1C3C9CF4DF2FE6C632BF7886413F76E8852C2772BFB570B2D11D2CD3C5B6888AFEF"
+            },
+            { "CoseWgP521SsWrap25601", "B2353161740AACF1F7163647984B522A" },
+            {
+                "CoseWgP521SsWrap25602",
+                "B2353161740AACF1F7163647984B522A848DF1C3C9CF4DF2FE6C632BF7886413"
+            },
+            {
+                "CoseWgP521SsWrap25603",
+                "02D1F7E6F26C43D4868D87CEB2353161740AACF1F7163647984B522A848DF1C3C9CF4DF2FE6C632BF7886413F76E88522CD81CA6C3B47139724AD1D4309098EC"
+            },
+        };
+
     private static byte[] Vector(string name) =>
         typeof(CoseVectors).GetField(name)?.GetRawConstantValue() is string value
             ? CoseTestKeys.Hex(value)
             : throw new InvalidOperationException($"No vector {name}.");
+
+    /// <summary>Creates the sender key of the ECDH-SS files of a curve, with its private half and no key id.</summary>
+    private static SecretKey CreateStaticSender(CoseTestHost host, bool isP256)
+    {
+        if (isP256)
+            return CoseTestKeys.CreateEcP256(
+                host.KeyFactory,
+                StaticP256X,
+                StaticP256Y,
+                StaticP256D
+            );
+
+        using var key = ECDsa.Create(
+            new ECParameters
+            {
+                Curve = ECCurve.NamedCurves.nistP521,
+                Q = new ECPoint
+                {
+                    X = CoseTestKeys.Hex(StaticP521X),
+                    Y = CoseTestKeys.Hex(StaticP521Y),
+                },
+                D = CoseTestKeys.Hex(StaticP521D),
+            }
+        );
+        return host.KeyFactory.CreateEcc(new KeyMetadata(), key);
+    }
 
     [Theory]
     [MemberData(nameof(EncryptExamples))]
@@ -364,6 +472,114 @@ public sealed class EcdhWrapSpecificationExampleTests
             BinaryTextEncoding.EncodeToString(encoded, BinaryTextFormat.HexUpper)
         );
         Assert.Equal(0, random.Remaining);
+    }
+
+    [Theory]
+    [MemberData(nameof(StaticExamples))]
+    public async Task Encode_StaticExample_DiffersOnlyInTheNonceAndTheWrappedKey(
+        string name,
+        string contentKey
+    )
+    {
+        var isMac = name.EndsWith("03", StringComparison.Ordinal);
+        var isP256 = name.StartsWith("CoseWgP256", StringComparison.Ordinal);
+        var random = new QueueRandomSource();
+        random.Enqueue(contentKey);
+        random.Enqueue(StaticNonce);
+        if (!isMac)
+            random.Enqueue(Iv);
+        await using var host = new CoseTestHost(randomSource: random);
+        var keyName = isP256 ? SpecificationExampleKeys.Meriadoc : SpecificationExampleKeys.Bilbo;
+        var recipientKey = SpecificationExampleKeys.Create(host, keyName, Meriadoc);
+        var keyWrap = name.Substring(name.Length - 5, 3) switch
+        {
+            "128" => CoseAlgorithms.EcdhSsA128Kw,
+            "192" => CoseAlgorithms.EcdhSsA192Kw,
+            _ => CoseAlgorithms.EcdhSsA256Kw,
+        };
+        var contentAlgorithm =
+            isMac ? CoseAlgorithms.HmacSha512
+            : name.EndsWith("01", StringComparison.Ordinal) ? CoseAlgorithms.A128Gcm
+            : CoseAlgorithms.A256Gcm;
+        var recipients = new CoseRecipients(
+            contentAlgorithm,
+            [
+                new CoseRecipient(new(recipientKey, keyWrap))
+                {
+                    SenderKey = CreateStaticSender(host, isP256),
+                },
+            ]
+        );
+
+        var encoded = isMac
+            ? host.Serializer.EncodeMac(
+                SpecificationExampleContent.Create(),
+                recipients,
+                new CoseEncodingParameters()
+            )
+            : host.Serializer.EncodeEncrypt(
+                SpecificationExampleContent.Create(),
+                recipients,
+                new CoseEncodingParameters()
+            );
+
+        // The writer draws a PartyU nonce (-22) for each ECDH-SS recipient that has neither a salt nor a nonce
+        // (ADR-1743 decision 5), which the files lack, and the nonce is part of the context the key-encryption key is
+        // derived over, so the wrapped content key that ends the message differs. Every other byte is the published one,
+        // once the recipient's header map and the sender's static key (-2) are in the deterministic order of RFC 8949
+        // §4.2.1: the key id (4) before the static key, and kty (1) first in the static key.
+        var curve = isP256 ? "2001" : "2003";
+        var coordinate = isP256 ? "5820" : "5842";
+        var x = coordinate + (isP256 ? StaticP256X : StaticP521X);
+        var y = coordinate + (isP256 ? StaticP256Y : StaticP521Y);
+        var published = BinaryTextEncoding.EncodeToString(Vector(name), BinaryTextFormat.HexUpper);
+        var expected = published.Replace(
+            "A221A4" + curve + "21" + x + "22" + y + "0102" + MeriadocEntry,
+            "A3"
+                + MeriadocEntry
+                + "21A40102"
+                + curve
+                + "21"
+                + x
+                + "22"
+                + y
+                + "355840"
+                + StaticNonce,
+            StringComparison.Ordinal
+        );
+        Assert.NotEqual(published, expected);
+        var actual = BinaryTextEncoding.EncodeToString(encoded, BinaryTextFormat.HexUpper);
+        var wrappedKeyLength = contentKey.Length + 16;
+        Assert.Equal(expected.Length, actual.Length);
+        Assert.Equal(expected[..^wrappedKeyLength], actual[..^wrappedKeyLength]);
+        Assert.NotEqual(expected[^wrappedKeyLength..], actual[^wrappedKeyLength..]);
+        Assert.Equal(0, random.Remaining);
+
+        // The message the writer wrote decrypts or verifies with the recipient's key alone, as the files do.
+        var content = isMac
+            ? host
+                .Serializer.Verify(
+                    encoded,
+                    new CoseVerificationParameters
+                    {
+                        ValidAlgorithms = [CoseAlgorithmIdentifiers.HmacSha512],
+                        ValidKeyDistributionAlgorithms = KeyDistributionAlgorithms,
+                        Keys = [recipientKey],
+                    }
+                )
+                .Content
+            : host
+                .Serializer.Decrypt(
+                    encoded,
+                    new CoseDecryptionParameters
+                    {
+                        ValidAlgorithms = [A128, A256],
+                        ValidKeyDistributionAlgorithms = KeyDistributionAlgorithms,
+                        Keys = [recipientKey],
+                    }
+                )
+                .Content;
+        Assert.Equal(SpecificationExampleContent.Create(), content.ToArray());
     }
 
     [Fact]

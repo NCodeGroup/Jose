@@ -1534,12 +1534,34 @@ public class DefaultCwtValidatorTests
         provider.Verify();
     }
 
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
+    [Fact]
     // See ADR-1742 decision 3.
-    public async Task ValidateAsync_EncryptedToAnEcdhSsRecipient_NeedsTheSenderKey(
-        bool withSenderKey
+    public async Task ValidateAsync_EncryptedToAnEcdhSsRecipientWithTheSenderKey_IsValid()
+    {
+        var result = await ValidateEncryptedToAnEcdhSsRecipientAsync(
+            withSenderKey: true,
+            CancellationToken.None
+        );
+
+        Assert.True(result.IsValid, result.FailureReason);
+    }
+
+    [Fact]
+    // See ADR-1742 decision 3.
+    public async Task ValidateAsync_EncryptedToAnEcdhSsRecipientWithoutTheSenderKey_FailsWithDecryptionFailed()
+    {
+        var result = await ValidateEncryptedToAnEcdhSsRecipientAsync(
+            withSenderKey: false,
+            CancellationToken.None
+        );
+
+        Assert.False(result.IsValid);
+        Assert.Equal(CoseFailureCodes.DecryptionFailed, result.FailureCode);
+    }
+
+    private static async ValueTask<CwtValidationResult> ValidateEncryptedToAnEcdhSsRecipientAsync(
+        bool withSenderKey,
+        CancellationToken cancellationToken
     )
     {
         await using var host = new CwtTestHost();
@@ -1584,16 +1606,38 @@ public class DefaultCwtValidatorTests
             CancellationToken.None
         );
 
-        Assert.Equal(withSenderKey, result.IsValid);
-        if (!withSenderKey)
-            Assert.Equal(CoseFailureCodes.DecryptionFailed, result.FailureCode);
+        return result;
     }
 
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
+    [Fact]
     // See ADR-1742 decision 3.
-    public async Task ValidateAsync_MacedToAnEcdhSsRecipient_NeedsTheSenderKey(bool withSenderKey)
+    public async Task ValidateAsync_MacedToAnEcdhSsRecipientWithTheSenderKey_IsValid()
+    {
+        var result = await ValidateMacedToAnEcdhSsRecipientAsync(
+            withSenderKey: true,
+            CancellationToken.None
+        );
+
+        Assert.True(result.IsValid, result.FailureReason);
+    }
+
+    [Fact]
+    // See ADR-1742 decision 3.
+    public async Task ValidateAsync_MacedToAnEcdhSsRecipientWithoutTheSenderKey_FailsWithInvalidSignature()
+    {
+        var result = await ValidateMacedToAnEcdhSsRecipientAsync(
+            withSenderKey: false,
+            CancellationToken.None
+        );
+
+        Assert.False(result.IsValid);
+        Assert.Equal(CoseFailureCodes.InvalidSignature, result.FailureCode);
+    }
+
+    private static async ValueTask<CwtValidationResult> ValidateMacedToAnEcdhSsRecipientAsync(
+        bool withSenderKey,
+        CancellationToken cancellationToken
+    )
     {
         await using var host = new CwtTestHost(CwtVectors.RfcTime);
         using var senderEcdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
@@ -1628,9 +1672,7 @@ public class DefaultCwtValidatorTests
             CancellationToken.None
         );
 
-        Assert.Equal(withSenderKey, result.IsValid);
-        if (!withSenderKey)
-            Assert.Equal(CoseFailureCodes.InvalidSignature, result.FailureCode);
+        return result;
     }
 
     [Fact]

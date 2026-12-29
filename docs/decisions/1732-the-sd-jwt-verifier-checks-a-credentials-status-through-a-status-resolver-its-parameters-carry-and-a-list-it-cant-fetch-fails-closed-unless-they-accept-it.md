@@ -1,6 +1,6 @@
 # 1732. The SD-JWT verifier checks a credential's status through a status resolver its parameters carry, and a list it can't fetch fails closed unless they accept it
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1738)
 - **Date:** 2026-12-28
 - **Deciders:** NCode Group
 - **Amends:** 1651

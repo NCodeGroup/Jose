@@ -99,6 +99,7 @@ public sealed class SdJwtVerificationResultTests : BaseTests
         Assert.Equal("https://credentials.example/identity", result.CredentialType);
         Assert.Equal(["urn:example:identity"], result.CredentialTypeAliases.ToArray());
         Assert.Equal("CN=Test Issuer", result.IssuerCertificateSubject);
+        Assert.False(result.IsStatusUnavailable);
     }
 
     #endregion

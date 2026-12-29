@@ -15,9 +15,12 @@ namespace NCode.Cose.Algorithms;
 /// <param name="HashAlgorithmName">The hash algorithm of HKDF.</param>
 /// <param name="KeyWrap">The AES key wrap that encrypts the content key under the derived key, or <c>null</c> when the
 /// derived key is the content key.</param>
-// See ADR-1735 and ADR-1736.
+/// <param name="IsStatic">Whether the sender agrees with a static key of its own (ECDH-SS) instead of an ephemeral one
+/// (ECDH-ES).</param>
+// See ADR-1735, ADR-1736 and ADR-1742.
 internal sealed record CoseEcdhHkdf(
     string Name,
     HashAlgorithmName HashAlgorithmName,
-    CoseEcdhKeyWrap? KeyWrap = null
+    CoseEcdhKeyWrap? KeyWrap = null,
+    bool IsStatic = false
 );

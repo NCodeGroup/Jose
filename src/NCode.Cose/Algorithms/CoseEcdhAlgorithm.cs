@@ -27,15 +27,23 @@ namespace NCode.Cose.Algorithms;
 /// derived key is the content key.</param>
 /// <param name="keyWrapAlgorithm">The JOSE algorithm that <paramref name="keyWrap"/> names, or <c>null</c> without a key
 /// wrap.</param>
-// See ADR-1735 and ADR-1736.
+/// <param name="isStatic">Whether the sender agrees with a static key of its own (ECDH-SS) instead of an ephemeral one
+/// (ECDH-ES).</param>
+// See ADR-1735, ADR-1736 and ADR-1742.
 internal sealed class CoseEcdhAlgorithm(
     string name,
     HashAlgorithmName hashAlgorithmName,
     IReadOnlyCollection<IEcdhKeyAgreement> keyAgreements,
     CoseEcdhKeyWrap? keyWrap = null,
-    KeyManagementAlgorithm? keyWrapAlgorithm = null
+    KeyManagementAlgorithm? keyWrapAlgorithm = null,
+    bool isStatic = false
 ) : KeyManagementAlgorithm
 {
+    /// <summary>
+    /// Gets whether the sender agrees with a static key of its own (ECDH-SS) instead of an ephemeral one (ECDH-ES).
+    /// </summary>
+    public bool IsStatic { get; } = isStatic;
+
     /// <summary>
     /// Gets the registered ECDH key agreements.
     /// </summary>

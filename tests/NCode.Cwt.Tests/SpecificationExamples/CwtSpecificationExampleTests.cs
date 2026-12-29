@@ -6,6 +6,7 @@ using NCode.Cose;
 using NCode.Cose.Algorithms;
 using NCode.Cwt.Claims;
 using NCode.Cwt.Validation;
+using NCode.Secrets.Keys;
 
 namespace NCode.Cwt.Tests.SpecificationExamples;
 
@@ -13,7 +14,8 @@ namespace NCode.Cwt.Tests.SpecificationExamples;
 /// Proves CWT validation against the examples RFC 8392 Appendix A publishes, byte for byte as the RFC gives them: the
 /// signed and the MACed CWT validate, the MACed CWT with a floating-point <c>iat</c> authenticates and is refused only
 /// for the issuer it lacks, its <c>iat</c> keeps its fraction, and since HMAC is deterministic, authenticating the
-/// published claims set again produces the published bytes. The tests register HMAC 256/64, which
+/// published claims set again produces the published bytes. The encrypted examples decrypt with AES-CCM-16-64-128, and
+/// the signed and encrypted CWT validates. The tests register HMAC 256/64 and AES-CCM-16-64-128, which
 /// <c>AddCoseLibrary()</c> leaves to the application.
 /// </summary>
 public sealed class CwtSpecificationExampleTests
@@ -50,11 +52,25 @@ public sealed class CwtSpecificationExampleTests
 
     /// <summary>
     /// Creates a test host at an instant within the lifetime of the examples' claims set, which also registers HMAC
-    /// 256/64.
+    /// 256/64 and AES-CCM-16-64-128.
     /// </summary>
     /// <returns>The test host.</returns>
     private static CwtTestHost CreateHost() =>
-        new(CwtVectors.RfcTime, [CoseAlgorithms.HmacSha256Truncated64]);
+        new(
+            CwtVectors.RfcTime,
+            [CoseAlgorithms.HmacSha256Truncated64, CoseAlgorithms.AesCcm16Tag64Key128]
+        );
+
+    /// <summary>
+    /// Creates the 128-bit symmetric key <c>Symmetric128</c> of RFC 8392 Appendix A.2.1.
+    /// </summary>
+    /// <param name="host">The test host.</param>
+    /// <returns>The key.</returns>
+    private static SecretKey AesKey(CwtTestHost host) =>
+        host.KeyFactory.CreateSymmetric(
+            new KeyMetadata { KeyId = "Symmetric128" },
+            CwtTestHost.Hex("231F4C4D4D3051FDC2EC0A3851D5B383")
+        );
 
     /// <summary>
     /// Creates the validation parameters of a MACed example: HMAC 256/64, the issuer and audience of RFC 8392 Appendix
@@ -132,6 +148,56 @@ public sealed class CwtSpecificationExampleTests
 
         Assert.False(result.IsValid);
         Assert.Equal(CwtValidationFailureCodes.InvalidIssuer, result.FailureCode);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_SignedEncryptedExample_IsValid()
+    {
+        await using var host = CreateHost();
+
+        var result = await host.Validator.ValidateAsync(
+            CwtTestHost.Hex(CwtVectors.Rfc8392A6SignedEncryptedCwt),
+            new()
+            {
+                ValidAlgorithms = [CoseAlgorithmIdentifiers.Es256],
+                ValidContentEncryptionAlgorithms = [CoseAlgorithmIdentifiers.AesCcm16Tag64Key128],
+                ValidIssuers = [Issuer],
+                ValidAudiences = [Audience],
+                ValidationKeys = [host.EcPublicKey(EcKeyId)],
+                DecryptionKeys = [AesKey(host)],
+            },
+            CancellationToken.None
+        );
+
+        Assert.True(result.IsValid, result.FailureReason);
+        Assert.Equal(Issuer, result.Claims?.Issuer);
+        Assert.Equal(CoseMessageType.Sign1, result.Message?.MessageType);
+    }
+
+    #endregion
+
+    #region Decrypt Tests
+
+    [Theory]
+    [InlineData(CwtVectors.Rfc8392A5EncryptedCwt, CwtTestHost.ClaimsA1)]
+    [InlineData(CwtVectors.Rfc8392A6SignedEncryptedCwt, CwtVectors.Rfc8392A3SignedCwt)]
+    public async Task Decrypt_EncryptedExample_ReturnsTheEnclosedContent(
+        string message,
+        string content
+    )
+    {
+        await using var host = CreateHost();
+
+        var decrypted = host.Serializer.Decrypt(
+            CwtTestHost.Hex(message),
+            new CoseDecryptionParameters
+            {
+                ValidAlgorithms = [CoseAlgorithmIdentifiers.AesCcm16Tag64Key128],
+                Keys = [AesKey(host)],
+            }
+        );
+
+        Assert.Equal(CwtTestHost.Hex(content), decrypted.Content.ToArray());
     }
 
     #endregion

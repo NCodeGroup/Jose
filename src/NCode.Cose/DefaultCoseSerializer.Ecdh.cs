@@ -185,8 +185,8 @@ internal partial class DefaultCoseSerializer
         string parameterName
     )
     {
-        var keyWrap =
-            ecdh.KeyWrap ?? throw new InvalidOperationException("The ECDH algorithm wraps no key.");
+        var keyWrap = ecdh.KeyWrap
+            ?? throw new InvalidOperationException("The ECDH algorithm wraps no key.");
         using var keyEncryptionKeyLease = BufferFactory.Rent(
             keyWrap.KeySizeBits / BitsPerByte,
             isSensitive: true,

@@ -44,7 +44,10 @@ public sealed class EcdhWrapSpecificationExampleTests
         {
             ValidAlgorithms = [A128],
             ValidKeyDistributionAlgorithms = KeyDistributionAlgorithms,
-            Keys = [SpecificationExampleKeys.Create(host, SpecificationExampleKeys.Meriadoc, Meriadoc)],
+            Keys =
+            [
+                SpecificationExampleKeys.Create(host, SpecificationExampleKeys.Meriadoc, Meriadoc),
+            ],
             SenderKeys = senderKeys,
             ExternalAad = CoseTestKeys.Hex(C33ExternalAad),
         };
@@ -88,7 +91,10 @@ public sealed class EcdhWrapSpecificationExampleTests
         );
 
         Assert.Equal(SpecificationExampleContent.Create(), decrypted.Content.ToArray());
-        Assert.Equal(name.EndsWith("01", StringComparison.Ordinal) ? A128 : A256, decrypted.Algorithm.Identifier);
+        Assert.Equal(
+            name.EndsWith("01", StringComparison.Ordinal) ? A128 : A256,
+            decrypted.Algorithm.Identifier
+        );
     }
 
     [Theory]
@@ -114,7 +120,12 @@ public sealed class EcdhWrapSpecificationExampleTests
     public async Task Decrypt_C33_ReturnsThePlaintext()
     {
         await using var host = new CoseTestHost();
-        var sender = CoseTestKeys.CreateEcP256(host.KeyFactory, PeregrinX, PeregrinY, keyId: Peregrin);
+        var sender = CoseTestKeys.CreateEcP256(
+            host.KeyFactory,
+            PeregrinX,
+            PeregrinY,
+            keyId: Peregrin
+        );
 
         var decrypted = host.Serializer.Decrypt(
             CoseTestKeys.Hex(CoseVectors.Rfc9052C33Encrypt),
@@ -130,7 +141,10 @@ public sealed class EcdhWrapSpecificationExampleTests
         await using var host = new CoseTestHost();
 
         var exception = Assert.Throws<CoseException>(() =>
-            host.Serializer.Decrypt(CoseTestKeys.Hex(CoseVectors.Rfc9052C33Encrypt), C33Parameters(host))
+            host.Serializer.Decrypt(
+                CoseTestKeys.Hex(CoseVectors.Rfc9052C33Encrypt),
+                C33Parameters(host)
+            )
         );
 
         Assert.Equal(CoseFailureCodes.DecryptionFailed, exception.FailureCode);
@@ -147,7 +161,10 @@ public sealed class EcdhWrapSpecificationExampleTests
             {
                 ValidAlgorithms = [CoseAlgorithmIdentifiers.HmacSha256],
                 ValidKeyDistributionAlgorithms = KeyDistributionAlgorithms,
-                Keys = [SpecificationExampleKeys.Create(host, SpecificationExampleKeys.Bilbo, Bilbo)],
+                Keys =
+                [
+                    SpecificationExampleKeys.Create(host, SpecificationExampleKeys.Bilbo, Bilbo),
+                ],
             }
         );
 

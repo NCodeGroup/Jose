@@ -84,7 +84,10 @@ public sealed class CoseEcdhKeyWrapTests
 
         var encoded = host.Serializer.EncodeEncrypt(
             Content,
-            new CoseRecipients(CoseAlgorithms.A128Gcm, [Recipient(algorithm, publicKey, senderPrivate)]),
+            new CoseRecipients(
+                CoseAlgorithms.A128Gcm,
+                [Recipient(algorithm, publicKey, senderPrivate)]
+            ),
             new CoseEncodingParameters()
         );
 
@@ -93,7 +96,11 @@ public sealed class CoseEcdhKeyWrapTests
         Assert.Matches("5818[0-9A-F]{48}$", hex);
         var parameters = DecryptionParameters(privateKey, senderPublic);
         Assert.Equal(Content, host.Serializer.Decrypt(encoded, parameters).Content.ToArray());
-        var decrypted = await host.Serializer.DecryptAsync(encoded, parameters, CancellationToken.None);
+        var decrypted = await host.Serializer.DecryptAsync(
+            encoded,
+            parameters,
+            CancellationToken.None
+        );
         Assert.Equal(Content, decrypted.Content.ToArray());
         Assert.Same(privateKey, decrypted.Key);
     }
@@ -109,7 +116,10 @@ public sealed class CoseEcdhKeyWrapTests
 
         var encoded = host.Serializer.EncodeMac(
             Content,
-            new CoseRecipients(CoseAlgorithms.HmacSha256, [Recipient(algorithm, publicKey, senderPrivate)]),
+            new CoseRecipients(
+                CoseAlgorithms.HmacSha256,
+                [Recipient(algorithm, publicKey, senderPrivate)]
+            ),
             new CoseEncodingParameters()
         );
 
@@ -121,7 +131,11 @@ public sealed class CoseEcdhKeyWrapTests
             SenderKeys = [senderPublic],
         };
         Assert.Equal(Content, host.Serializer.Verify(encoded, parameters).Content.ToArray());
-        var verified = await host.Serializer.VerifyAsync(encoded, parameters, CancellationToken.None);
+        var verified = await host.Serializer.VerifyAsync(
+            encoded,
+            parameters,
+            CancellationToken.None
+        );
         Assert.Equal(Content, verified.Content.ToArray());
     }
 
@@ -164,7 +178,10 @@ public sealed class CoseEcdhKeyWrapTests
         var (senderPrivate, senderPublic) = CreateKeys(host, "sender");
         var encoded = host.Serializer.EncodeEncrypt(
             Content,
-            new CoseRecipients(CoseAlgorithms.A128Gcm, [Recipient(algorithm, publicKey, senderPrivate)]),
+            new CoseRecipients(
+                CoseAlgorithms.A128Gcm,
+                [Recipient(algorithm, publicKey, senderPrivate)]
+            ),
             new CoseEncodingParameters()
         );
 
@@ -179,14 +196,19 @@ public sealed class CoseEcdhKeyWrapTests
     }
 
     [Theory]
-    [InlineData(CoseAlgorithmIdentifiers.EcdhEsA128Kw, "Only an ECDH-SS recipient takes a sender key.")]
+    [InlineData(
+        CoseAlgorithmIdentifiers.EcdhEsA128Kw,
+        "Only an ECDH-SS recipient takes a sender key."
+    )]
     [InlineData(CoseAlgorithmIdentifiers.EcdhSsA128Kw, "An ECDH-SS recipient needs a sender key.")]
     public async Task EncodeEncrypt_WrongSenderKeyUse_Throws(int algorithm, string message)
     {
         await using var host = new CoseTestHost();
         var publicKey = CreateKeys(host, "recipient").Public;
         var senderKey =
-            algorithm == CoseAlgorithmIdentifiers.EcdhEsA128Kw ? CreateKeys(host, "sender").Private : null;
+            algorithm == CoseAlgorithmIdentifiers.EcdhEsA128Kw
+                ? CreateKeys(host, "sender").Private
+                : null;
         var recipients = new CoseRecipients(
             CoseAlgorithms.A128Gcm,
             [new CoseRecipient(new(publicKey, Descriptor(algorithm))) { SenderKey = senderKey }]

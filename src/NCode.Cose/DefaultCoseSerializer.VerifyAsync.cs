@@ -130,7 +130,9 @@ internal partial class DefaultCoseSerializer
                 senderKeys,
                 contentKey.Span
             );
-            return unwrapped == 0 ? null : CreateMacKey(mac.Algorithm, contentKey.Span[..unwrapped]);
+            return unwrapped == 0
+                ? null
+                : CreateMacKey(mac.Algorithm, contentKey.Span[..unwrapped]);
         }
 
         var written = await CoseContentKeys

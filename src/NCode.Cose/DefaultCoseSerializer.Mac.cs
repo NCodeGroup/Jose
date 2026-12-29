@@ -604,7 +604,10 @@ internal partial class DefaultCoseSerializer
                 );
 
             // See ADR-1742 and ADR-1743.
-            if (recipient.SenderKey is not null && algorithm is not CoseEcdhAlgorithm { IsStatic: true })
+            if (
+                recipient.SenderKey is not null
+                && algorithm is not CoseEcdhAlgorithm { IsStatic: true }
+            )
                 throw new ArgumentException(
                     "Only an ECDH-SS recipient takes a sender key.",
                     nameof(recipients)

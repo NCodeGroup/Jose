@@ -47,6 +47,50 @@ public class DefaultCwtValidatorTests
         CancellationToken cancellationToken
     ) => await host.Validator.ValidateAsync(token, parameters, cancellationToken);
 
+    /// <summary>
+    /// Issues a token that the ES256 key signs and an <c>A128GCM</c> key encrypts under
+    /// <see cref="CwtTestHost.PartialIv"/> and <see cref="CwtTestHost.BaseIv"/>.
+    /// </summary>
+    private static ValueTask<byte[]> IssuePartialIvAsync(
+        CwtTestHost host,
+        SecretKey key,
+        CancellationToken cancellationToken
+    )
+    {
+        var issuance = Issuance(host, CwtTestHost.StartTime);
+        return host.Issuer.IssueAsync(
+            new CwtIssuanceParameters
+            {
+                Credentials = issuance.Credentials,
+                Issuer = Issuer,
+                Audiences = [Audience],
+                ExpiresAt = issuance.ExpiresAt,
+                EncryptionCredentials = new CoseCredentials(key, CoseAlgorithms.A128Gcm),
+                EncryptionBaseIv = CwtTestHost.Hex(CwtTestHost.BaseIv),
+                EncryptionPartialIv = CwtTestHost.Hex(CwtTestHost.PartialIv),
+            },
+            cancellationToken
+        );
+    }
+
+    /// <summary>
+    /// Creates the validation parameters that decrypt an <c>A128GCM</c> token with a key and a Base IV.
+    /// </summary>
+    private static CwtValidationParameters PartialIvParameters(
+        CwtTestHost host,
+        SecretKey key,
+        ReadOnlyMemory<byte>? baseIv
+    ) => Parameters(host, p => new CwtValidationParameters
+        {
+            ValidAlgorithms = p.ValidAlgorithms,
+            ValidIssuers = p.ValidIssuers,
+            ValidAudiences = p.ValidAudiences,
+            ValidationKeys = p.ValidationKeys,
+            DecryptionKeys = [key],
+            ValidContentEncryptionAlgorithms = [CoseAlgorithmIdentifiers.A128Gcm],
+            DecryptionBaseIv = baseIv,
+        });
+
     private static CwtIssuanceParameters Issuance(CwtTestHost host, DateTimeOffset now) =>
         new()
         {
@@ -793,6 +837,42 @@ public class DefaultCwtValidatorTests
 
         Assert.True(accepted.IsValid, accepted.FailureReason);
         Assert.NotNull(accepted.Decryption);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_PartialIvTokenWithDecryptionBaseIv_IsValid()
+    {
+        await using var host = new CwtTestHost();
+        var key = host.Aes("enc");
+        var token = await IssuePartialIvAsync(host, key, CancellationToken.None);
+
+        var accepted = await ValidateAsync(
+            host,
+            token,
+            PartialIvParameters(host, key, CwtTestHost.Hex(CwtTestHost.BaseIv)),
+            CancellationToken.None
+        );
+
+        Assert.True(accepted.IsValid, accepted.FailureReason);
+        Assert.NotNull(accepted.Decryption);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_PartialIvTokenWithoutDecryptionBaseIv_ReportsInvalidHeader()
+    {
+        await using var host = new CwtTestHost();
+        var key = host.Aes("enc");
+        var token = await IssuePartialIvAsync(host, key, CancellationToken.None);
+
+        var refused = await ValidateAsync(
+            host,
+            token,
+            PartialIvParameters(host, key, null),
+            CancellationToken.None
+        );
+
+        Assert.False(refused.IsValid);
+        Assert.Equal(CoseFailureCodes.InvalidHeader, refused.FailureCode);
     }
 
     [Fact]

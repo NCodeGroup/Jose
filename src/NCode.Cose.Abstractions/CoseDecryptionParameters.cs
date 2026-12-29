@@ -92,6 +92,14 @@ public sealed class CoseDecryptionParameters
     public CoseMessageType? UntaggedMessageType { get; init; }
 
     /// <summary>
+    /// Gets the Base IV (RFC 9052 §3.1) that a message's <c>Partial IV</c>, left-padded with zeros, is XORed with to
+    /// make its nonce: exactly the nonce size of the message's content encryption algorithm. <c>null</c>, the default,
+    /// refuses a message with a <c>Partial IV</c> with <c>invalid_header</c>. A message with an <c>IV</c> ignores it.
+    /// </summary>
+    // See ADR-1737 decision 2.
+    public ReadOnlyMemory<byte>? BaseIv { get; init; }
+
+    /// <summary>
     /// Gets the tolerance for the expiry of a key. The default value is five minutes.
     /// </summary>
     public TimeSpan ClockSkew { get; init; } = TimeSpan.FromMinutes(5);

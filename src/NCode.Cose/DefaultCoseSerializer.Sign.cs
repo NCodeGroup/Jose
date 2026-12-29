@@ -31,6 +31,7 @@ internal partial class DefaultCoseSerializer
     {
         ArgumentNullException.ThrowIfNull(credentials);
         ArgumentNullException.ThrowIfNull(parameters);
+        EnsureNoPartialIv(parameters);
 
         var (algorithm, binding) = GetSigningAlgorithm(credentials, nameof(credentials));
         var callerHeaders = new CoseHeaderArgument(
@@ -93,6 +94,7 @@ internal partial class DefaultCoseSerializer
         ArgumentNullException.ThrowIfNull(signers);
         ArgumentNullException.ThrowIfNull(parameters);
         EnsureNoCertificateHeaders(parameters);
+        EnsureNoPartialIv(parameters);
 
         if (signers.Count == 0)
             throw new ArgumentException(
@@ -342,6 +344,21 @@ internal partial class DefaultCoseSerializer
                 : CoseFailureCodes.UnsupportedAlgorithm,
             "No signature of the message can be verified."
         );
+    }
+
+    /// <summary>
+    /// Refuses a Base IV or a Partial IV on a message that carries no nonce.
+    /// </summary>
+    /// <param name="parameters">The encoding parameters.</param>
+    /// <exception cref="ArgumentException">The encoding parameters give a Base IV or a Partial IV.</exception>
+    // See ADR-1737 decision 3.
+    private static void EnsureNoPartialIv(CoseEncodingParameters parameters)
+    {
+        if (parameters.BaseIv is not null || parameters.PartialIv is not null)
+            throw new ArgumentException(
+                "Only a COSE_Encrypt0 or COSE_Encrypt message carries a Partial IV.",
+                nameof(parameters)
+            );
     }
 
     private static ReadOnlyMemory<byte>? CarriedContent(

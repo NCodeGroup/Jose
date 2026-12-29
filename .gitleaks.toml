@@ -14,6 +14,8 @@ regexes = [
     '''^2YotnFZFEjr1zCsicMWpAA$''',
     # The first half of the COSE test vectors' HMAC key, their AES key.
     '''^849B57219DAE48DE646D07DBB533566E$''',
+    # The key our-secret2 of RFC 9052 Appendix C.4, an AES-128 key.
+    '''^849B5786457C1491BE3A76DCEA6C4271$''',
     # The X25519 private key of Bob in RFC 7748 section 6.1, base64url-encoded as RFC 8037 Appendix A.6 gives it.
     '''^XasIfmJKikt54X-Lg4AO5m87sSkmGLb9HC-LJ_-I4Os$''',
     # The X25519 private key of Alice in RFC 7748 section 6.1, which RFC 8037 Appendix A.6 gives as its ephemeral secret.

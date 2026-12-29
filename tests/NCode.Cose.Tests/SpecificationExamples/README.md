@@ -29,6 +29,8 @@ key. ECDSA, RSASSA-PSS and RSAES-OAEP draw a random value no test can fix, so th
     `SignSpecificationExampleTests`, from `RFC8152/Appendix_C_1_1.json`, `Appendix_C_1_2.json` and
     `Appendix_C_1_4.json`.
   - C.2.1: `Rfc9052C21Sign1`, in `Sign1SpecificationExampleTests`, from `RFC8152/Appendix_C_2_1.json`.
+  - C.4.2: `Rfc9052C42Encrypt0`, in `PartialIvSpecificationExampleTests`, from `RFC8152/Appendix_C_4_2.json`, with
+    the Base IV its unsent IV holds.
   - C.5.4: `Rfc9052C54MultiRecipientMac`, in `MacSpecificationExampleTests`, from `RFC8152/Appendix_C_5_4.json`,
     refused as the Refused section says.
   - C.7.1 and C.7.2: `Rfc9052C71PublicKeySet` and `Rfc9052C72PrivateKeySet`, in `KeySpecificationExampleTests`. The
@@ -85,7 +87,8 @@ key. ECDSA, RSASSA-PSS and RSAES-OAEP draw a random value no test can fix, so th
     `CoseWgAesWrap12805` to `CoseWgAesWrap25605`, in `EncryptSpecificationExampleTests`.
   - `aes-gcm-examples`: `aes-gcm-01.json` and `aes-gcm-enc-01.json` as `V12Encrypt` and `V11Encrypt0`, in
     `CoseEncryptTests` and `CoseEncrypt0Tests`; `aes-gcm-02.json` to `aes-gcm-05.json` as `CoseWgAesGcm02` to
-    `CoseWgAesGcm05`, in `EncryptSpecificationExampleTests`; and `aes-gcm-enc-02.json` to `aes-gcm-enc-04.json` as
+    `CoseWgAesGcm05`, in `EncryptSpecificationExampleTests`, `aes-gcm-05.json` with its Base IV in
+    `PartialIvSpecificationExampleTests` too; and `aes-gcm-enc-02.json` to `aes-gcm-enc-04.json` as
     `CoseWgAesGcmEnc02` to `CoseWgAesGcmEnc04`, in `Encrypt0SpecificationExampleTests`. `aes-gcm-02.json` and
     `aes-gcm-03.json` name the recipient keys `sec-48` and `sec-64` while their files give the keys `sec-192` and
     `sec-256`, so the tests give each key the identifier its message names.
@@ -120,8 +123,8 @@ These examples run, and fail with the failure code their test names, because the
 - A recipient with a protected bucket: RFC 9052 Appendix C.5.4 and RFC 9338 Appendix A.3.1 fail with
   `invalid_header`, since a recipient's protected bucket is empty (ADR-1409 decision 5), although C.5.4's second
   recipient is an AES key wrap one the package implements.
-- A Partial IV: `aes-gcm-examples/aes-gcm-05.json` fails with `invalid_header`, since a Partial IV needs a Base IV the
-  package's keys don't carry (ADR-1409 decision 5).
+- A Partial IV without a Base IV: `aes-gcm-examples/aes-gcm-05.json` fails with `invalid_header` when the parameters
+  give no Base IV (ADR-1737 decision 2); `PartialIvSpecificationExampleTests` decrypts it with its Base IV.
 - ES512 with a P-256 key: `ecdsa-examples/ecdsa-04.json` and `ecdsa-sig-04.json` fail with `key_not_found`, since the
   JOSE ES512 that ES512 is bound to takes P-521 keys alone (RFC 7518 §3.4).
 - A `kid` written as text: `x509-examples/signed-01.json` and `signed-02.json` fail with `invalid_header`, since a
@@ -146,7 +149,7 @@ These examples run, and fail with the failure code their test names, because the
   - Direct with HKDF: every file of `hkdf-aes-examples` and `hkdf-hmac-sha-examples`, and RFC 9052 Appendix C.3.2.
   - HSS-LMS: every file of `hashsig`.
 - AES-CCM and ChaCha20/Poly1305 as `COSE_Encrypt`, `aes-ccm-01.json` to `aes-ccm-08.json` and `chacha-poly-01.json`,
-  re-encoding their examples, and RFC 9052 Appendix C.4.1 and C.4.2, which [#598](https://github.com/NCodeGroup/Jose/issues/598) adds.
+  re-encoding their examples, and RFC 9052 Appendix C.4.1, which [#598](https://github.com/NCodeGroup/Jose/issues/598) adds.
 - The cose-wg `CWT/A_5.json` and `CWT/A_6.json`: they encrypt without the `kid` and with other nonces than RFC 8392
   Appendix A.5 and A.6, which the tests check as the RFC gives them.
 - RFC 9052 Appendix B, the `RFC8152/Appendix_B.json` file: a recipient with recipients of its own, which the package

@@ -443,6 +443,31 @@ public class CoseSign1Tests
 
     #region EncodeSign1 Tests
 
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task EncodeSign1_BaseIvOrPartialIv_Throws(bool baseIv, bool partialIv)
+    {
+        await using var host = new CoseTestHost();
+        var key = CoseTestKeys.CreateEd25519(host.SecretKeyTypes, CoseTestKeys.Ed25519Seed, "11");
+        var parameters = new CoseEncodingParameters
+        {
+            BaseIv = baseIv ? new byte[12] : (ReadOnlyMemory<byte>?)null,
+            PartialIv = partialIv ? new byte[] { 1 } : (ReadOnlyMemory<byte>?)null,
+        };
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await host.Serializer.EncodeSign1Async(
+                Content,
+                new CoseCredentials(key, CoseAlgorithms.EdDsa),
+                parameters,
+                CancellationToken.None
+            )
+        );
+
+        Assert.Equal("parameters", exception.ParamName);
+    }
+
     [Fact]
     public async Task EncodeSign1_EdDsaVector_ProducesTheVectorBytes()
     {

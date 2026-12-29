@@ -32,6 +32,7 @@ internal partial class DefaultCoseSerializer
         ArgumentNullException.ThrowIfNull(credentials);
         ArgumentNullException.ThrowIfNull(parameters);
         EnsureNoCertificateHeaders(parameters);
+        EnsureNoPartialIv(parameters);
 
         var binding = GetMacBinding(credentials.Algorithm, nameof(credentials));
         if (
@@ -88,6 +89,7 @@ internal partial class DefaultCoseSerializer
         ArgumentNullException.ThrowIfNull(recipients);
         ArgumentNullException.ThrowIfNull(parameters);
         EnsureNoCertificateHeaders(parameters);
+        EnsureNoPartialIv(parameters);
 
         var binding = GetMacBinding(recipients.ContentAlgorithm, nameof(recipients));
         var macAlgorithm = (SignatureAlgorithm)binding.JoseAlgorithm;

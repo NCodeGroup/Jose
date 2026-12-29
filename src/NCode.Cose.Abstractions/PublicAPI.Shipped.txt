@@ -232,6 +232,8 @@ NCode.Cose.CoseDecryptedMessage.Recipient.init -> void
 NCode.Cose.CoseDecryptedMessage.UnprotectedHeaders.get -> System.Collections.Generic.IReadOnlyDictionary<NCode.Cose.CoseLabel, NCode.Cose.CoseValue!>!
 NCode.Cose.CoseDecryptedMessage.UnprotectedHeaders.init -> void
 NCode.Cose.CoseDecryptionParameters
+NCode.Cose.CoseDecryptionParameters.BaseIv.get -> System.ReadOnlyMemory<byte>?
+NCode.Cose.CoseDecryptionParameters.BaseIv.init -> void
 NCode.Cose.CoseDecryptionParameters.ClockSkew.get -> System.TimeSpan
 NCode.Cose.CoseDecryptionParameters.ClockSkew.init -> void
 NCode.Cose.CoseDecryptionParameters.CoseDecryptionParameters() -> void
@@ -250,6 +252,8 @@ NCode.Cose.CoseDecryptionParameters.ValidAlgorithms.init -> void
 NCode.Cose.CoseDecryptionParameters.ValidKeyDistributionAlgorithms.get -> System.Collections.Generic.IReadOnlyCollection<int>!
 NCode.Cose.CoseDecryptionParameters.ValidKeyDistributionAlgorithms.init -> void
 NCode.Cose.CoseEncodingParameters
+NCode.Cose.CoseEncodingParameters.BaseIv.get -> System.ReadOnlyMemory<byte>?
+NCode.Cose.CoseEncodingParameters.BaseIv.init -> void
 NCode.Cose.CoseEncodingParameters.CertificateHeaders.get -> NCode.Cose.CoseCertificateHeaders
 NCode.Cose.CoseEncodingParameters.CertificateHeaders.init -> void
 NCode.Cose.CoseEncodingParameters.CoseEncodingParameters() -> void
@@ -259,6 +263,8 @@ NCode.Cose.CoseEncodingParameters.ExternalAad.get -> System.ReadOnlyMemory<byte>
 NCode.Cose.CoseEncodingParameters.ExternalAad.init -> void
 NCode.Cose.CoseEncodingParameters.OmitTag.get -> bool
 NCode.Cose.CoseEncodingParameters.OmitTag.init -> void
+NCode.Cose.CoseEncodingParameters.PartialIv.get -> System.ReadOnlyMemory<byte>?
+NCode.Cose.CoseEncodingParameters.PartialIv.init -> void
 NCode.Cose.CoseEncodingParameters.ProtectedHeaders.get -> System.Collections.Generic.IReadOnlyDictionary<NCode.Cose.CoseLabel, NCode.Cose.CoseValue!>!
 NCode.Cose.CoseEncodingParameters.ProtectedHeaders.init -> void
 NCode.Cose.CoseEncodingParameters.UnprotectedHeaders.get -> System.Collections.Generic.IReadOnlyDictionary<NCode.Cose.CoseLabel, NCode.Cose.CoseValue!>!

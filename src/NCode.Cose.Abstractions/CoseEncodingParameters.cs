@@ -73,4 +73,20 @@ public sealed class CoseEncodingParameters
     /// <see cref="CoseSigner.CertificateHeaders"/> instead.
     /// </summary>
     public CoseCertificateHeaders CertificateHeaders { get; init; }
+
+    /// <summary>
+    /// Gets the Base IV (RFC 9052 §3.1) of a <c>COSE_Encrypt0</c> or <c>COSE_Encrypt</c> message whose nonce
+    /// <see cref="PartialIv"/> makes: exactly the nonce size of its content encryption algorithm. It is set together
+    /// with <see cref="PartialIv"/>, and every other message refuses it.
+    /// </summary>
+    // See ADR-1737 decision 3.
+    public ReadOnlyMemory<byte>? BaseIv { get; init; }
+
+    /// <summary>
+    /// Gets the Partial IV (RFC 9052 §3.1) that a <c>COSE_Encrypt0</c> or <c>COSE_Encrypt</c> message carries instead of
+    /// a random <c>IV</c>: one byte to the nonce size, left-padded with zeros and XORed with <see cref="BaseIv"/> to
+    /// make the nonce. One Partial IV is never used twice under one key and Base IV. Every other message refuses it.
+    /// </summary>
+    // See ADR-1737 decision 3.
+    public ReadOnlyMemory<byte>? PartialIv { get; init; }
 }

@@ -122,6 +122,28 @@ public class CoseHeaderPolicyTests
     }
 
     [Fact]
+    public void ValidateRead_UnprotectedPartialIv_IsAccepted()
+    {
+        var unprotectedHeaders = Map(
+            (CoseHeaderLabels.PartialInitializationVector, Value("4261A7"))
+        );
+
+        CoseHeaderPolicy.ValidateRead(Empty, unprotectedHeaders);
+    }
+
+    [Fact]
+    public void ValidateRead_IvAndPartialIv_ThrowsInvalidHeader()
+    {
+        var protectedHeaders = Map((CoseHeaderLabels.InitializationVector, Value("4101")));
+        var unprotectedHeaders = Map((CoseHeaderLabels.PartialInitializationVector, Value("4101")));
+
+        Assert.Equal(
+            CoseFailureCodes.InvalidHeader,
+            FailureCode(() => CoseHeaderPolicy.ValidateRead(protectedHeaders, unprotectedHeaders))
+        );
+    }
+
+    [Fact]
     public void ValidateRead_TextLabel_IsNotShapeChecked()
     {
         var protectedHeaders = Map(("alg", CoseValue.FromByteString([1])));

@@ -55,9 +55,7 @@ internal partial class DefaultCoseSerializer
         );
         var protectedBytes = CborMapWriter.EncodeProtected(protectedHeaders);
 
-        var nonce = new byte[algorithm.NonceSizeBytes];
-        RandomSource.Fill(nonce);
-        unprotectedHeaders[CoseHeaderLabels.InitializationVector] = CoseValue.FromByteString(nonce);
+        var nonce = CreateNonce(algorithm, parameters, unprotectedHeaders);
 
         using var keyLease = key.RentPrivateKey(out var keyBytes);
 
@@ -137,9 +135,7 @@ internal partial class DefaultCoseSerializer
             entries = WrapForRecipients(recipients, algorithms, contentKey);
         }
 
-        var nonce = new byte[algorithm.NonceSizeBytes];
-        RandomSource.Fill(nonce);
-        unprotectedHeaders[CoseHeaderLabels.InitializationVector] = CoseValue.FromByteString(nonce);
+        var nonce = CreateNonce(algorithm, parameters, unprotectedHeaders);
 
         var structure = CoseStructures.Encrypt(
             "Encrypt",
@@ -238,7 +234,7 @@ internal partial class DefaultCoseSerializer
         );
         var algorithm = (AuthenticatedEncryptionAlgorithm)binding.JoseAlgorithm;
 
-        var nonce = ReadNonce(parsed.Body, algorithm);
+        var nonce = ReadNonce(parsed.Body, algorithm, parameters.BaseIv);
         if (ciphertext.Length < algorithm.AuthenticationTagSizeBytes)
             throw new CoseException(
                 CoseFailureCodes.DecryptionFailed,
@@ -563,11 +559,83 @@ internal partial class DefaultCoseSerializer
         return (binding, aead);
     }
 
-    private static ReadOnlyMemory<byte> ReadNonce(
-        ParsedCoseLayer body,
-        AuthenticatedEncryptionAlgorithm algorithm
+    /// <summary>
+    /// Makes the nonce of an encrypted message and writes the header parameter that carries it: a random <c>IV</c>,
+    /// or, when the encoding parameters give a Partial IV, that <c>Partial IV</c> and the nonce it makes with their
+    /// Base IV (RFC 9052 §3.1).
+    /// </summary>
+    /// <param name="algorithm">The content encryption algorithm.</param>
+    /// <param name="parameters">The encoding parameters.</param>
+    /// <param name="unprotectedHeaders">The unprotected bucket of the message body, which gains the parameter.</param>
+    /// <returns>The nonce.</returns>
+    /// <exception cref="ArgumentException">The encoding parameters give a Base IV or a Partial IV without the other,
+    /// or ones that make no nonce of the size the algorithm needs.</exception>
+    // See ADR-1737 decision 3.
+    private byte[] CreateNonce(
+        AuthenticatedEncryptionAlgorithm algorithm,
+        CoseEncodingParameters parameters,
+        Dictionary<CoseLabel, CoseValue> unprotectedHeaders
     )
     {
+        if (parameters.BaseIv is null && parameters.PartialIv is null)
+        {
+            var random = new byte[algorithm.NonceSizeBytes];
+            RandomSource.Fill(random);
+            unprotectedHeaders[CoseHeaderLabels.InitializationVector] = CoseValue.FromByteString(
+                random
+            );
+            return random;
+        }
+
+        if (
+            parameters.BaseIv is not { } baseIv
+            || parameters.PartialIv is not { } partialIv
+            || !CosePartialIv.TryCreateNonce(
+                baseIv.Span,
+                partialIv.Span,
+                algorithm.NonceSizeBytes,
+                out var nonce
+            )
+        )
+            throw new ArgumentException(
+                "A Base IV and a Partial IV are given together, the Base IV exactly the nonce size of the content encryption algorithm and the Partial IV one byte to that size.",
+                nameof(parameters)
+            );
+
+        unprotectedHeaders[CoseHeaderLabels.PartialInitializationVector] = CoseValue.FromByteString(
+            partialIv.Span
+        );
+        return nonce;
+    }
+
+    /// <summary>
+    /// Reads the nonce of an encrypted layer: its <c>IV</c>, or the nonce its <c>Partial IV</c> makes with the
+    /// decrypting party's Base IV (RFC 9052 §3.1).
+    /// </summary>
+    /// <param name="body">The encrypted layer.</param>
+    /// <param name="algorithm">The layer's content encryption algorithm.</param>
+    /// <param name="baseIv">The decrypting party's Base IV, or <c>null</c> when it gives none.</param>
+    /// <returns>The nonce.</returns>
+    /// <exception cref="CoseException">The layer has no nonce of the size its algorithm needs.</exception>
+    // See ADR-1737 decision 2.
+    private static ReadOnlyMemory<byte> ReadNonce(
+        ParsedCoseLayer body,
+        AuthenticatedEncryptionAlgorithm algorithm,
+        ReadOnlyMemory<byte>? baseIv
+    )
+    {
+        if (
+            body.Protected.TryGetValue(
+                CoseHeaderLabels.PartialInitializationVector,
+                out var partial
+            )
+            || body.Unprotected.TryGetValue(
+                CoseHeaderLabels.PartialInitializationVector,
+                out partial
+            )
+        )
+            return ReadPartialIvNonce(partial, algorithm, baseIv);
+
         if (
             (
                 body.Protected.TryGetValue(CoseHeaderLabels.InitializationVector, out var value)
@@ -582,6 +650,45 @@ internal partial class DefaultCoseSerializer
             CoseFailureCodes.InvalidHeader,
             "The message has no initialization vector of the size its algorithm needs."
         );
+    }
+
+    /// <summary>
+    /// Makes the nonce of a layer's <c>Partial IV</c> with the decrypting party's Base IV (RFC 9052 §3.1).
+    /// </summary>
+    /// <param name="partial">The layer's <c>Partial IV</c> parameter.</param>
+    /// <param name="algorithm">The layer's content encryption algorithm.</param>
+    /// <param name="baseIv">The decrypting party's Base IV, or <c>null</c> when it gives none.</param>
+    /// <returns>The nonce.</returns>
+    /// <exception cref="CoseException">No Base IV is given, or the Base IV and the Partial IV make no nonce of the
+    /// size the algorithm needs.</exception>
+    // See ADR-1737 decision 2.
+    private static byte[] ReadPartialIvNonce(
+        CoseValue partial,
+        AuthenticatedEncryptionAlgorithm algorithm,
+        ReadOnlyMemory<byte>? baseIv
+    )
+    {
+        if (baseIv is not { } contextIv)
+            throw new CoseException(
+                CoseFailureCodes.InvalidHeader,
+                "The message carries a Partial IV, and the parameters give no Base IV."
+            );
+
+        if (
+            !partial.TryGetByteString(out var partialIv)
+            || !CosePartialIv.TryCreateNonce(
+                contextIv.Span,
+                partialIv.Span,
+                algorithm.NonceSizeBytes,
+                out var nonce
+            )
+        )
+            throw new CoseException(
+                CoseFailureCodes.InvalidHeader,
+                "The Partial IV and the Base IV make no nonce of the size the message's algorithm needs."
+            );
+
+        return nonce;
     }
 
     private static byte[] Encrypt(

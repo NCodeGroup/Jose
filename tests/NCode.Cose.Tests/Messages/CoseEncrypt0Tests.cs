@@ -14,6 +14,16 @@ public class CoseEncrypt0Tests
 {
     private const string Iv = "02D1F7E6F26C43D4868D87CE";
 
+    /// <summary>
+    /// The Base IV of <see cref="CoseVectors.PartialIvEncrypt0"/>.
+    /// </summary>
+    private const string BaseIv = "89F52F65A1C5809300000000";
+
+    /// <summary>
+    /// The Partial IV of <see cref="CoseVectors.PartialIvEncrypt0"/>.
+    /// </summary>
+    private const string PartialIv = "61A7";
+
     private static byte[] Hex(string hex) => CoseTestKeys.Hex(hex);
 
     private static byte[] Content { get; } = Hex(CoseTestKeys.Content);
@@ -23,6 +33,33 @@ public class CoseEncrypt0Tests
 
     private static string FailureCode(Action action) =>
         Assert.Throws<CoseException>(action).FailureCode;
+
+    /// <summary>
+    /// Decodes optional hexadecimal.
+    /// </summary>
+    /// <param name="hex">The hexadecimal, or <c>null</c>.</param>
+    /// <returns>The bytes, or <c>null</c> when <paramref name="hex"/> is <c>null</c>.</returns>
+    private static ReadOnlyMemory<byte>? OptionalHex(string? hex)
+    {
+        if (hex is null)
+            return null;
+
+        return Hex(hex);
+    }
+
+    /// <summary>
+    /// Creates the parameters of an A128GCM decryption with a Base IV.
+    /// </summary>
+    /// <param name="baseIv">The Base IV, in hexadecimal.</param>
+    /// <param name="key">The key.</param>
+    /// <returns>The parameters.</returns>
+    private static CoseDecryptionParameters PartialIvParameters(string baseIv, SecretKey key) =>
+        new()
+        {
+            ValidAlgorithms = [CoseAlgorithmIdentifiers.A128Gcm],
+            Keys = [key],
+            BaseIv = Hex(baseIv),
+        };
 
     #region EncodeEncrypt0 Tests
 
@@ -48,6 +85,56 @@ public class CoseEncrypt0Tests
         Assert.Equal(Content, decrypted.Content.ToArray());
         Assert.Equal(CoseMessageType.Encrypt0, decrypted.MessageType);
         Assert.Same(key, decrypted.Key);
+    }
+
+    [Fact]
+    public async Task EncodeEncrypt0_PartialIv_ProducesTheVectorBytesWithoutARandomIv()
+    {
+        var random = new QueueRandomSource();
+        await using var host = new CoseTestHost(randomSource: random);
+        var key = CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.AesKey);
+
+        var encoded = host.Serializer.EncodeEncrypt0(
+            Content,
+            new CoseCredentials(key, CoseAlgorithms.A128Gcm),
+            new CoseEncodingParameters { BaseIv = Hex(BaseIv), PartialIv = Hex(PartialIv) }
+        );
+
+        Assert.Equal(
+            CoseVectors.PartialIvEncrypt0,
+            BinaryTextEncoding.EncodeToString(encoded, BinaryTextFormat.HexUpper)
+        );
+        Assert.Equal(0, random.Remaining);
+    }
+
+    [Theory]
+    [InlineData(null, PartialIv)]
+    [InlineData(BaseIv, null)]
+    [InlineData("89F52F65A1C58093000000", PartialIv)]
+    [InlineData(BaseIv, "")]
+    [InlineData(BaseIv, "0089F52F65A1C5809300000000")]
+    public async Task EncodeEncrypt0_BaseIvAndPartialIvThatMakeNoNonce_Throws(
+        string? baseIv,
+        string? partialIv
+    )
+    {
+        await using var host = new CoseTestHost();
+        var key = CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.AesKey);
+        var parameters = new CoseEncodingParameters
+        {
+            BaseIv = OptionalHex(baseIv),
+            PartialIv = OptionalHex(partialIv),
+        };
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            host.Serializer.EncodeEncrypt0(
+                Content,
+                new CoseCredentials(key, CoseAlgorithms.A128Gcm),
+                parameters
+            )
+        );
+
+        Assert.Equal("parameters", exception.ParamName);
     }
 
     [Fact]
@@ -433,6 +520,97 @@ public class CoseEncrypt0Tests
                     Parameters(key)
                 )
             )
+        );
+    }
+
+    [Fact]
+    public async Task Decrypt_PartialIvWithItsBaseIv_ReturnsTheContent()
+    {
+        await using var host = new CoseTestHost();
+        var key = CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.AesKey);
+
+        var decrypted = host.Serializer.Decrypt(
+            Hex(CoseVectors.PartialIvEncrypt0),
+            PartialIvParameters(BaseIv, key)
+        );
+
+        Assert.Equal(Content, decrypted.Content.ToArray());
+    }
+
+    [Fact]
+    public async Task Decrypt_PartialIvWithoutABaseIv_ThrowsInvalidHeader()
+    {
+        await using var host = new CoseTestHost();
+        var key = CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.AesKey);
+
+        Assert.Equal(
+            CoseFailureCodes.InvalidHeader,
+            FailureCode(() =>
+                host.Serializer.Decrypt(Hex(CoseVectors.PartialIvEncrypt0), Parameters(key))
+            )
+        );
+    }
+
+    [Theory]
+    [InlineData("89F52F65A1C58093000000")]
+    [InlineData("89F52F65A1C580930000000000")]
+    public async Task Decrypt_BaseIvOfAnotherSize_ThrowsInvalidHeader(string baseIv)
+    {
+        await using var host = new CoseTestHost();
+        var key = CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.AesKey);
+
+        Assert.Equal(
+            CoseFailureCodes.InvalidHeader,
+            FailureCode(() =>
+                host.Serializer.Decrypt(
+                    Hex(CoseVectors.PartialIvEncrypt0),
+                    PartialIvParameters(baseIv, key)
+                )
+            )
+        );
+    }
+
+    [Theory]
+    [InlineData("40")]
+    [InlineData("4D" + "00000000000000000000000000")]
+    public async Task Decrypt_PartialIvThatMakesNoNonce_ThrowsInvalidHeader(string partialIv)
+    {
+        await using var host = new CoseTestHost();
+        var key = CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.AesKey);
+        var message = Hex("D08343A10101A106" + partialIv + "5824" + new string('0', 72));
+
+        Assert.Equal(
+            CoseFailureCodes.InvalidHeader,
+            FailureCode(() => host.Serializer.Decrypt(message, PartialIvParameters(BaseIv, key)))
+        );
+    }
+
+    [Fact]
+    public async Task Decrypt_IvWithABaseIv_UsesTheIv()
+    {
+        await using var host = new CoseTestHost();
+        var key = CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.AesKey);
+
+        var decrypted = host.Serializer.Decrypt(
+            Hex(CoseVectors.V11Encrypt0),
+            PartialIvParameters(BaseIv, key)
+        );
+
+        Assert.Equal(Content, decrypted.Content.ToArray());
+    }
+
+    [Fact]
+    public async Task Decrypt_IvAndPartialIv_ThrowsInvalidHeader()
+    {
+        await using var host = new CoseTestHost();
+        var key = CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.AesKey);
+        var message = Hex(
+            "D08343A10101A2054C" + Iv + "06" + "42" + PartialIv + "5824" + new string('0', 72)
+        );
+
+        Assert.Equal(
+            CoseFailureCodes.InvalidHeader,
+            FailureCode(() => host.Serializer.Decrypt(message, PartialIvParameters(BaseIv, key)))
         );
     }
 

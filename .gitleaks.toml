@@ -79,9 +79,11 @@ regexes = [
 ]
 
 [[allowlists]]
-description = "Code identifiers next to a parameter or property that names key material, never a value"
+description = "Code identifiers and algorithm names next to a parameter or property that names key material, never a value"
 regexes = [
     '''^X509Certificate2$''',
     '''^X509Certificate2Collection$''',
     '''^Pkcs8PrivateKey$''',
+    # The JOSE name of the ChaCha20/Poly1305 algorithm, in the test that binds it to a key distribution algorithm.
+    '''^ChaCha20/Poly1305$''',
 ]

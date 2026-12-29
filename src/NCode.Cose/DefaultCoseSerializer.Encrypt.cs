@@ -346,7 +346,7 @@ internal partial class DefaultCoseSerializer
     )
         where TWriter : IBufferWriter<byte>, allows ref struct
     {
-        var eligible = GetEligibleRecipients(parsed, parameters);
+        var eligible = GetEligibleRecipients(parsed, parameters.ValidKeyDistributionAlgorithms);
 
         var sawCandidate = false;
         foreach (var (recipient, recipientBinding) in eligible)
@@ -423,23 +423,20 @@ internal partial class DefaultCoseSerializer
         );
 
     /// <summary>
-    /// Finds the recipients of a <c>COSE_Encrypt</c> message that use a permitted key distribution algorithm.
+    /// Finds the recipients of a <c>COSE_Encrypt</c> or <c>COSE_Mac</c> message that use a permitted key distribution
+    /// algorithm.
     /// </summary>
     /// <param name="parsed">The parsed message.</param>
-    /// <param name="parameters">What the decrypting party accepts.</param>
+    /// <param name="permitted">The key distribution algorithms the caller permits.</param>
     /// <returns>The eligible recipients, each with its key distribution algorithm.</returns>
     /// <exception cref="CoseException">No recipient uses a permitted algorithm.</exception>
-    // See ADR-1733.
+    // See ADR-1733 and ADR-1739.
     private List<(ParsedCoseLayer Recipient, CoseAlgorithmBinding Binding)> GetEligibleRecipients(
         ParsedCoseMessage parsed,
-        CoseDecryptionParameters parameters
+        IReadOnlyCollection<int> permitted
     )
     {
-        var eligible = ResolveEligibleRecipients(
-            parsed.Recipients,
-            parameters.ValidKeyDistributionAlgorithms,
-            out var skipped
-        );
+        var eligible = ResolveEligibleRecipients(parsed.Recipients, permitted, out var skipped);
         if (eligible.Count == 0)
             throw new CoseException(
                 skipped == CoseRecipientSkip.NotPermitted

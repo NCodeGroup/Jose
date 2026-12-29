@@ -1,6 +1,6 @@
 # 1565. Signing and content-key unwrapping are asynchronous from the JOSE algorithm to every caller
 
-- **Status:** Accepted (amended by 1733)
+- **Status:** Accepted (amended by 1733, 1739)
 - **Date:** 2026-12-05
 - **Deciders:** NCode Group
 

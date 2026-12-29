@@ -72,6 +72,29 @@ public interface ICoseSerializer
     CoseVerifiedMessage Verify(ReadOnlyMemory<byte> message, CoseVerificationParameters parameters);
 
     /// <summary>
+    /// Verifies a signed or authenticated message as <see cref="Verify"/> does, but unwraps a <c>COSE_Mac</c>
+    /// recipient's MAC key asynchronously, so a remote recipient key unwraps it. The default implementation calls
+    /// <see cref="Verify"/>, which uses local keys only.
+    /// </summary>
+    /// <param name="message">The encoded message.</param>
+    /// <param name="parameters">What the verifier accepts.</param>
+    /// <param name="cancellationToken">A token to cancel the verification.</param>
+    /// <returns>The verified message.</returns>
+    /// <exception cref="ArgumentException">A parameter is invalid.</exception>
+    /// <exception cref="CoseException">The message is malformed, exceeds a limit, or does not verify.</exception>
+    // See ADR-1739.
+    ValueTask<CoseVerifiedMessage> VerifyAsync(
+        ReadOnlyMemory<byte> message,
+        CoseVerificationParameters parameters,
+        CancellationToken cancellationToken
+    )
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var verified = Verify(message, parameters);
+        return ValueTask.FromResult(verified);
+    }
+
+    /// <summary>
     /// Authenticates content as a <c>COSE_Mac0</c> message with a key the recipient already knows.
     /// </summary>
     /// <param name="content">The content.</param>

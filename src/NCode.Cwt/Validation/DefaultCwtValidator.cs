@@ -232,7 +232,9 @@ internal class DefaultCwtValidator(
             UntaggedMessageType = isEncrypted ? null : parameters.UntaggedMessageType,
             CertificateChainPolicy = parameters.CertificateChainPolicy,
         };
-        var verified = Serializer.Verify(message, verificationParameters);
+        var verified = await Serializer
+            .VerifyAsync(message, verificationParameters, cancellationToken)
+            .ConfigureAwait(false);
 
         if (
             parameters.TokenType is { } tokenType

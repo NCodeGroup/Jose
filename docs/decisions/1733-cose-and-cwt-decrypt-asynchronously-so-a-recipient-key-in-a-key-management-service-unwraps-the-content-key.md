@@ -1,6 +1,6 @@
 # 1733. COSE and CWT decrypt asynchronously, so a recipient key in a key management service unwraps the content key
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1739)
 - **Date:** 2026-12-28
 - **Deciders:** NCode Group
 - **Amends:** 1565, 1637

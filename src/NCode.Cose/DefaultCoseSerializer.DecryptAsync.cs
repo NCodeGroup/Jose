@@ -61,7 +61,10 @@ internal partial class DefaultCoseSerializer
     )
     {
         var algorithm = encrypted.Algorithm;
-        var eligible = GetEligibleRecipients(encrypted.Parsed, parameters);
+        var eligible = GetEligibleRecipients(
+            encrypted.Parsed,
+            parameters.ValidKeyDistributionAlgorithms
+        );
 
         var sawCandidate = false;
         foreach (var (recipient, recipientBinding) in eligible)

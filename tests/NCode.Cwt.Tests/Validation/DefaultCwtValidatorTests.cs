@@ -1381,6 +1381,80 @@ public class DefaultCwtValidatorTests
     }
 
     [Fact]
+    // See ADR-1739.
+    public async Task ValidateAsync_MacedToARemoteKey_VerifiesThroughTheService()
+    {
+        await using var host = new CwtTestHost(CwtVectors.RfcTime);
+        using var heldRsa = RSA.Create(2048);
+        var provider = new Mock<IRemoteKeyProvider>(MockBehavior.Strict);
+        provider
+            .Setup(x =>
+                x.DecryptAsync(
+                    It.IsAny<RemoteDecryptionRequest>(),
+                    It.IsAny<Memory<byte>>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(
+                (RemoteDecryptionRequest request, Memory<byte> plaintext, CancellationToken _) =>
+                {
+                    var bytes = heldRsa.Decrypt(
+                        request.Ciphertext.ToArray(),
+                        RSAEncryptionPadding.OaepSHA256
+                    );
+                    bytes.CopyTo(plaintext);
+                    return bytes.Length;
+                }
+            )
+            .Verifiable(Times.Once());
+        var remoteKey = host.KeyFactory.CreateRsaRemote(
+            new KeyMetadata { KeyId = "remote-rsa", Use = SecretKeyUses.Encryption },
+            heldRsa.ExportSubjectPublicKeyInfo(),
+            new RemoteKeyBinding
+            {
+                Provider = provider.Object,
+                Reference = new RemoteKeyReference(RemoteKeyProviderNames.AwsKms, "remote-key-1"),
+                Algorithm = new RemoteDecryptionAlgorithm
+                {
+                    Provider = RemoteKeyProviderNames.AwsKms,
+                    Algorithm = "RSA-OAEP-256",
+                    SecretType = "rsa",
+                    KeySizeBits = 2048,
+                    KeySpec = "RSA_2048",
+                    EncryptionAlgorithm = "RSAES_OAEP_SHA_256",
+                },
+            }
+        );
+        var token = host.Serializer.EncodeMac(
+            Hex(CwtTestHost.ClaimsA1),
+            new CoseRecipients(
+                CoseAlgorithms.HmacSha256,
+                [new CoseRecipient(new CoseCredentials(remoteKey, CoseAlgorithms.RsaesOaepSha256))]
+            ),
+            new CoseEncodingParameters()
+        );
+
+        var result = await ValidateAsync(
+            host,
+            token,
+            Parameters(host, p => new CwtValidationParameters
+            {
+                ValidAlgorithms = [CoseAlgorithmIdentifiers.HmacSha256],
+                ValidIssuers = p.ValidIssuers,
+                ValidAudiences = p.ValidAudiences,
+                ValidationKeys = [remoteKey],
+                ValidKeyDistributionAlgorithms = [CoseAlgorithmIdentifiers.RsaesOaepSha256],
+            }),
+            CancellationToken.None
+        );
+
+        Assert.True(result.IsValid, result.FailureReason);
+        Assert.Equal(CoseMessageType.Mac, result.Message?.MessageType);
+        Assert.Same(remoteKey, result.Message?.Key);
+        provider.Verify();
+    }
+
+    [Fact]
     public async Task ValidateAsync_TokenSignedWithACertificateChain_IsValid()
     {
         await using var host = new CwtTestHost();

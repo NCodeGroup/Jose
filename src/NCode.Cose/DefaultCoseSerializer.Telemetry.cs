@@ -145,6 +145,54 @@ internal partial class DefaultCoseSerializer
     }
 
     /// <inheritdoc />
+    // See ADR-1739.
+    public ValueTask<CoseVerifiedMessage> VerifyAsync(
+        ReadOnlyMemory<byte> message,
+        CoseVerificationParameters parameters,
+        CancellationToken cancellationToken
+    )
+    {
+        if (!Metrics.Verify.IsEnabled)
+            return VerifyMessageAsync(message, parameters, cancellationToken);
+
+        return VerifyMeasuredAsync(message, parameters, cancellationToken);
+    }
+
+    /// <summary>
+    /// Verifies a signed or authenticated message and records the verification's duration and span inside this
+    /// asynchronous method, so the caller's current activity is unchanged.
+    /// </summary>
+    /// <param name="message">The encoded message.</param>
+    /// <param name="parameters">What the verifier accepts.</param>
+    /// <param name="cancellationToken">A token passed to the key service that unwraps a recipient's MAC key.</param>
+    /// <returns>The verified message.</returns>
+    // See ADR-1739.
+    private async ValueTask<CoseVerifiedMessage> VerifyMeasuredAsync(
+        ReadOnlyMemory<byte> message,
+        CoseVerificationParameters parameters,
+        CancellationToken cancellationToken
+    )
+    {
+        var (algorithm, messageType) = GetMessageTags(message, parameters);
+        var measurement = Metrics.Verify.Start(algorithm, messageType);
+        CoseVerifiedMessage verified;
+        try
+        {
+            verified = await VerifyMessageAsync(message, parameters, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            var failureCode = CoseMetrics.GetFailureCode(exception);
+            measurement.RecordException(exception, failureCode, cancellationToken);
+            throw;
+        }
+
+        measurement.RecordSuccess();
+        return verified;
+    }
+
+    /// <inheritdoc />
     public byte[] EncodeMac0(
         ReadOnlySpan<byte> content,
         CoseCredentials credentials,

@@ -5,6 +5,8 @@ using System.Security.Cryptography;
 using Moq;
 using NCode.Buffers;
 using NCode.Cose.Algorithms;
+using NCode.Cose.Cbor;
+using NCode.Cose.Messages;
 using NCode.Secrets;
 using NCode.Secrets.KeyMaterial;
 using NCode.Secrets.Keys;
@@ -12,7 +14,7 @@ using NCode.Secrets.RemoteKeys;
 
 namespace NCode.Cose.Tests.Messages;
 
-// See ADR-1733.
+// See ADR-1733 and ADR-1739.
 public class CoseRemoteKeyTests : IDisposable
 {
     private const string RemoteKeyId = "remote-key-1";
@@ -161,6 +163,24 @@ public class CoseRemoteKeyTests : IDisposable
             Content,
             new CoseRecipients(
                 CoseAlgorithms.A128Gcm,
+                [new CoseRecipient(new CoseCredentials(key, CoseAlgorithms.RsaesOaepSha256))]
+            ),
+            new CoseEncodingParameters()
+        );
+
+    private static CoseVerificationParameters VerificationParameters(params SecretKey[] keys) =>
+        new()
+        {
+            ValidAlgorithms = [CoseAlgorithmIdentifiers.HmacSha256],
+            ValidKeyDistributionAlgorithms = [CoseAlgorithmIdentifiers.RsaesOaepSha256],
+            Keys = keys,
+        };
+
+    private static byte[] EncodeMac(CoseTestHost host, SecretKey key) =>
+        host.Serializer.EncodeMac(
+            Content,
+            new CoseRecipients(
+                CoseAlgorithms.HmacSha256,
                 [new CoseRecipient(new CoseCredentials(key, CoseAlgorithms.RsaesOaepSha256))]
             ),
             new CoseEncodingParameters()
@@ -320,6 +340,192 @@ public class CoseRemoteKeyTests : IDisposable
 
         Assert.Equal(Content, decrypted.Content.ToArray());
         Assert.Same(working.Key, decrypted.Key);
+    }
+
+    #endregion
+
+    #region Verify Tests
+
+    [Fact]
+    public async Task Verify_RsaOaepRecipientWithARemoteKey_ReportsInvalidSignature()
+    {
+        await using var host = new CoseTestHost();
+        using var remote = new RemoteRsaKey(Mocks, host.KeyFactory);
+        var encoded = EncodeMac(host, remote.Key);
+
+        var exception = Assert.Throws<CoseException>(() =>
+            host.Serializer.Verify(encoded, VerificationParameters(remote.Key))
+        );
+
+        Assert.Equal(CoseFailureCodes.InvalidSignature, exception.FailureCode);
+    }
+
+    #endregion
+
+    #region VerifyAsync Tests
+
+    [Fact]
+    public async Task VerifyAsync_RsaOaepRecipientWithARemoteKey_VerifiesThroughTheService()
+    {
+        await using var host = new CoseTestHost();
+        using var remote = new RemoteRsaKey(Mocks, host.KeyFactory);
+        remote.SetupDecrypt();
+        var encoded = EncodeMac(host, remote.Key);
+
+        var verified = await host.Serializer.VerifyAsync(
+            encoded,
+            VerificationParameters(remote.Key),
+            CancellationToken.None
+        );
+
+        Assert.Equal(CoseMessageType.Mac, verified.MessageType);
+        Assert.Equal(Content, verified.Content.ToArray());
+        Assert.Same(remote.Key, verified.Key);
+        Assert.NotNull(verified.Recipient);
+    }
+
+    [Fact]
+    public async Task VerifyAsync_ServiceFails_Propagates()
+    {
+        await using var host = new CoseTestHost();
+        using var remote = new RemoteRsaKey(Mocks, host.KeyFactory);
+        remote.SetupDecryptFailure(new IOException("The service is unreachable."));
+        var encoded = EncodeMac(host, remote.Key);
+
+        await Assert.ThrowsAsync<IOException>(async () =>
+            await host.Serializer.VerifyAsync(
+                encoded,
+                VerificationParameters(remote.Key),
+                CancellationToken.None
+            )
+        );
+    }
+
+    [Fact]
+    public async Task VerifyAsync_ServiceThrowsCryptographicException_ReportsInvalidSignature()
+    {
+        await using var host = new CoseTestHost();
+        using var remote = new RemoteRsaKey(Mocks, host.KeyFactory);
+        remote.SetupDecryptFailure(
+            new CryptographicException("The service refused the ciphertext.")
+        );
+        var encoded = EncodeMac(host, remote.Key);
+
+        var exception = await Assert.ThrowsAsync<CoseException>(async () =>
+            await host.Serializer.VerifyAsync(
+                encoded,
+                VerificationParameters(remote.Key),
+                CancellationToken.None
+            )
+        );
+
+        Assert.Equal(CoseFailureCodes.InvalidSignature, exception.FailureCode);
+    }
+
+    [Fact]
+    public async Task VerifyAsync_FirstKeyFailsAndSecondKeyVerifies_UsesTheSecondKey()
+    {
+        await using var host = new CoseTestHost();
+        using var failing = new RemoteRsaKey(Mocks, host.KeyFactory);
+        using var working = new RemoteRsaKey(Mocks, host.KeyFactory);
+        failing.SetupDecryptFailure(
+            new CryptographicException("The service refused the ciphertext.")
+        );
+        working.SetupDecrypt();
+        var encoded = EncodeMac(host, working.Key);
+
+        var verified = await host.Serializer.VerifyAsync(
+            encoded,
+            VerificationParameters(failing.Key, working.Key),
+            CancellationToken.None
+        );
+
+        Assert.Equal(Content, verified.Content.ToArray());
+        Assert.Same(working.Key, verified.Key);
+    }
+
+    [Fact]
+    public async Task VerifyAsync_Canceled_Throws()
+    {
+        await using var host = new CoseTestHost();
+        using var remote = new RemoteRsaKey(Mocks, host.KeyFactory);
+        var encoded = EncodeMac(host, remote.Key);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
+            await host.Serializer.VerifyAsync(
+                encoded,
+                VerificationParameters(remote.Key),
+                new CancellationToken(canceled: true)
+            )
+        );
+    }
+
+    [Fact]
+    public async Task VerifyAsync_ServiceReturnsAKeyTheMacAlgorithmRejects_ReportsInvalidSignature()
+    {
+        await using var host = new CoseTestHost();
+        using var remote = new RemoteRsaKey(Mocks, host.KeyFactory);
+        remote.SetupDecrypt();
+        var shortMacKey = CoseTestKeys.Hex(CoseTestKeys.AesKey);
+        var protectedHeaders = CborMapWriter.EncodeProtected(
+            new Dictionary<CoseLabel, CoseValue> { [1] = CoseValue.FromInt64(5) }
+        );
+        var structure = CoseStructures.Mac("MAC", protectedHeaders, [], Content);
+        using var hmac = new HMACSHA256(shortMacKey);
+        var encoded = CoseMessageWriter.Mac(
+            CoseTags.Mac,
+            protectedHeaders,
+            new Dictionary<CoseLabel, CoseValue>(),
+            Content,
+            hmac.ComputeHash(structure),
+            [
+                new CoseLayerEntry(
+                    [],
+                    new Dictionary<CoseLabel, CoseValue>
+                    {
+                        [1] = CoseValue.FromInt64(CoseAlgorithmIdentifiers.RsaesOaepSha256),
+                        [4] = CoseValue.FromByteString("remote-rsa"u8),
+                    },
+                    remote.HeldRsa.Encrypt(shortMacKey, RSAEncryptionPadding.OaepSHA256)
+                ),
+            ]
+        );
+
+        var exception = await Assert.ThrowsAsync<CoseException>(async () =>
+            await host.Serializer.VerifyAsync(
+                encoded,
+                VerificationParameters(remote.Key),
+                CancellationToken.None
+            )
+        );
+
+        Assert.Equal(CoseFailureCodes.InvalidSignature, exception.FailureCode);
+    }
+
+    [Fact]
+    public async Task VerifyAsync_Mac0_VerifiesWithTheSynchronousCode()
+    {
+        await using var host = new CoseTestHost();
+        var key = CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.HmacKey, "our-secret");
+        var encoded = host.Serializer.EncodeMac0(
+            Content,
+            new CoseCredentials(key, CoseAlgorithms.HmacSha256),
+            new CoseEncodingParameters()
+        );
+        var parameters = new CoseVerificationParameters
+        {
+            ValidAlgorithms = [CoseAlgorithmIdentifiers.HmacSha256],
+            Keys = [key],
+        };
+
+        var verified = await host.Serializer.VerifyAsync(
+            encoded,
+            parameters,
+            CancellationToken.None
+        );
+
+        Assert.Equal(CoseMessageType.Mac0, verified.MessageType);
+        Assert.Equal(Content, verified.Content.ToArray());
     }
 
     #endregion

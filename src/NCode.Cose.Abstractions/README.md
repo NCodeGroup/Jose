@@ -40,6 +40,8 @@ implementations.
   checks.
 - [ADR-1733](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1733-cose-and-cwt-decrypt-asynchronously-so-a-recipient-key-in-a-key-management-service-unwraps-the-content-key.md):
   COSE and CWT decrypt asynchronously, so a recipient key in a key management service unwraps the content key.
+- [ADR-1739](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1739-a-cose-mac-message-verifies-asynchronously-so-a-recipient-key-in-a-key-management-service-unwraps-its-mac-key.md):
+  a COSE MAC message verifies asynchronously, so a recipient key in a key management service unwraps its MAC key.
 - [Support and compatibility policy](https://jose.ncode.io/reference/support-policy/): what a version number promises,
   which .NET releases the packages target, which versions get security fixes and how a public API is deprecated and
   removed.

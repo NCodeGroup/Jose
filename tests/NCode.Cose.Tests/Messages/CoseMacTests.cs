@@ -479,6 +479,64 @@ public class CoseMacTests
     }
 
     [Fact]
+    public async Task VerifyAsync_KeyWrapWithTheWrongKey_ThrowsInvalidSignature()
+    {
+        await using var host = new CoseTestHost();
+        var kek = CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.HmacKey, "k1");
+        var encoded = host.Serializer.EncodeMac(
+            Content,
+            new CoseRecipients(
+                CoseAlgorithms.HmacSha256,
+                [new CoseRecipient(new CoseCredentials(kek, CoseAlgorithms.A256Kw))]
+            ),
+            new CoseEncodingParameters()
+        );
+        var other = CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.HmacCwtKey, "k1");
+
+        var exception = await Assert.ThrowsAsync<CoseException>(async () =>
+            await host.Serializer.VerifyAsync(
+                encoded,
+                Parameters(
+                    [CoseAlgorithmIdentifiers.HmacSha256],
+                    [CoseAlgorithmIdentifiers.A256Kw],
+                    other
+                ),
+                CancellationToken.None
+            )
+        );
+
+        Assert.Equal(CoseFailureCodes.InvalidSignature, exception.FailureCode);
+    }
+
+    [Fact]
+    public async Task VerifyAsync_KeyWrapWithTheLocalKey_Verifies()
+    {
+        await using var host = new CoseTestHost();
+        var kek = CoseTestKeys.CreateSymmetric(host.KeyFactory, CoseTestKeys.HmacKey, "k1");
+        var encoded = host.Serializer.EncodeMac(
+            Content,
+            new CoseRecipients(
+                CoseAlgorithms.HmacSha256,
+                [new CoseRecipient(new CoseCredentials(kek, CoseAlgorithms.A256Kw))]
+            ),
+            new CoseEncodingParameters()
+        );
+
+        var verified = await host.Serializer.VerifyAsync(
+            encoded,
+            Parameters(
+                [CoseAlgorithmIdentifiers.HmacSha256],
+                [CoseAlgorithmIdentifiers.A256Kw],
+                kek
+            ),
+            CancellationToken.None
+        );
+
+        Assert.Equal(CoseMessageType.Mac, verified.MessageType);
+        Assert.Equal(Content, verified.Content.ToArray());
+    }
+
+    [Fact]
     public async Task Verify_KeyWrapWithTheWrongKey_ThrowsInvalidSignature()
     {
         await using var host = new CoseTestHost();

@@ -695,6 +695,52 @@ public class CoseSerializerTelemetryTests : IDisposable
 
     #endregion
 
+    #region VerifyAsync Tests
+
+    [Fact]
+    public async Task VerifyAsync_WhenTheSignatureVerifies_RecordsTheVerifyDurationAndSpan()
+    {
+        await using var host = new CoseTestHost();
+        var message = await SignAsync(host, CancellationToken.None);
+        using var collector = CreateCollector(host, "ncode.cose.verify.duration");
+        var parameters = CreateVerification(host, CoseTestKeys.EcP256X, CoseTestKeys.EcP256Y);
+        using var spans = new SpanCapture(CoseTelemetry.ActivitySourceName);
+
+        await host.Serializer.VerifyAsync(message, parameters, CancellationToken.None);
+
+        var tags = Assert.Single(collector.GetMeasurementSnapshot()).Tags;
+        var span = spans.Single(spans.Parent, "ncode.cose.verify");
+        Assert.Equal("ES256", tags["ncode.cose.algorithm"]);
+        Assert.Equal("sign1", tags["ncode.cose.message_type"]);
+        Assert.Equal("success", tags["ncode.jose.outcome"]);
+        Assert.Equal(ActivityKind.Internal, span.Kind);
+        Assert.Equal("sign1", span.GetTagItem("ncode.cose.message_type"));
+    }
+
+    [Fact]
+    public async Task VerifyAsync_WhenTheSignatureFails_RecordsTheFailureCode()
+    {
+        await using var host = new CoseTestHost();
+        var message = await SignAsync(host, CancellationToken.None);
+        using var collector = CreateCollector(host, "ncode.cose.verify.duration");
+        var parameters = CreateVerification(host, CoseTestKeys.CwtX, CoseTestKeys.CwtY);
+        using var spans = new SpanCapture(CoseTelemetry.ActivitySourceName);
+
+        var exception = await Assert.ThrowsAsync<CoseException>(async () =>
+            await host.Serializer.VerifyAsync(message, parameters, CancellationToken.None)
+        );
+
+        Assert.Equal(CoseFailureCodes.InvalidSignature, exception.FailureCode);
+        var tags = Assert.Single(collector.GetMeasurementSnapshot()).Tags;
+        var span = spans.Single(spans.Parent, "ncode.cose.verify");
+        Assert.Equal("failure", tags["ncode.jose.outcome"]);
+        Assert.Equal(exception.FailureCode, tags["error.type"]);
+        Assert.Equal(exception.FailureCode, span.GetTagItem("error.type"));
+        Assert.Equal(ActivityStatusCode.Error, span.Status);
+    }
+
+    #endregion
+
     #region Decrypt Tests
 
     [Fact]

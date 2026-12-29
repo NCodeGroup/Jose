@@ -6,10 +6,10 @@
 
 Opt-in CBOR Object Signing and Encryption (COSE, RFC 9052 / 9053) for NCode.Jose over `System.Formats.Cbor`:
 `COSE_Sign1`, `COSE_Sign`, `COSE_Mac0`, `COSE_Mac`, `COSE_Encrypt0` and `COSE_Encrypt` with the family's JOSE algorithms
-and secret keys, AES-CCM and ChaCha20/Poly1305 among them, ECDH-ES with HKDF recipients of `COSE_Encrypt`, public
-`COSE_Key` and `COSE_KeySet` conversion, and symmetric `COSE_Key` reading with the key's Base IV. Its signatures
-include post-quantum ML-DSA (`ML-DSA-44`, `ML-DSA-65` and `ML-DSA-87`, FIPS 204, RFC 9964) with `AKP` keys, wherever
-the platform supports ML-DSA.
+and secret keys, AES-CCM and ChaCha20/Poly1305 among them, ECDH-ES and ECDH-SS with HKDF recipients of `COSE_Encrypt`
+and `COSE_Mac`, public `COSE_Key` and `COSE_KeySet` conversion, and symmetric `COSE_Key` reading with the key's Base
+IV. Its signatures include post-quantum ML-DSA (`ML-DSA-44`, `ML-DSA-65` and `ML-DSA-87`, FIPS 204, RFC 9964) with
+`AKP` keys, wherever the platform supports ML-DSA.
 
 A signer carries its key's X.509 certificate chain in the `x5chain` header parameter (RFC 9360), and a verifier that
 sets an `X509ChainPolicy` builds that chain to its own trust anchors, through any certificates of `x5bag` too, without
@@ -52,6 +52,8 @@ returns `IServiceBuilder<CoseLibrary>`. `AddCoseAlgorithm(…)` on that builder 
   through NCode.Cwt.
 - [ADR-1735](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1735-cose-ecdh-es-derives-its-content-key-with-hkdf-over-the-registered-key-agreements.md):
   COSE ECDH-ES derives its content key with HKDF over the registered key agreements.
+- [ADR-1742](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1742-cose-ecdh-ss-names-its-senders-static-key-and-a-cose-mac-takes-ecdh-recipients.md):
+  COSE ECDH-SS names its sender's static key, and a COSE_Mac takes ECDH recipients.
 - [Support and compatibility policy](https://jose.ncode.io/reference/support-policy/): what a version number promises,
   which .NET releases the packages target, which versions get security fixes and how a public API is deprecated and
   removed.

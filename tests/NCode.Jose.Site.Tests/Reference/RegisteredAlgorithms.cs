@@ -22,10 +22,13 @@ namespace NCode.Jose.Site.Reference;
 /// </summary>
 /// <param name="algorithms">The registered JOSE algorithms.</param>
 /// <param name="coseBindings">The registered COSE algorithms.</param>
+/// <param name="knownCoseBindings">The bindings of every COSE algorithm that <see cref="CoseAlgorithms"/> describes
+/// and the packages implement, those an application registers included.</param>
 /// <param name="digests">The registered SD-JWT hash algorithms.</param>
 internal sealed class RegisteredAlgorithms(
     IReadOnlyList<Algorithm> algorithms,
     IReadOnlyList<CoseAlgorithmBinding> coseBindings,
+    IReadOnlyList<CoseAlgorithmBinding> knownCoseBindings,
     IReadOnlyList<SdJwtDigestAlgorithm> digests
 )
 {
@@ -53,6 +56,13 @@ internal sealed class RegisteredAlgorithms(
     /// Gets the registered COSE algorithms.
     /// </summary>
     public IReadOnlyList<CoseAlgorithmBinding> CoseBindings { get; } = coseBindings;
+
+    /// <summary>
+    /// Gets the bindings of every COSE algorithm that <see cref="CoseAlgorithms"/> describes
+    /// and the packages implement, those an application registers included.
+    /// </summary>
+    public IReadOnlyList<CoseAlgorithmBinding> KnownCoseBindings { get; } =
+        knownCoseBindings;
 
     /// <summary>
     /// Gets the registered SD-JWT hash algorithms.
@@ -96,8 +106,9 @@ internal sealed class RegisteredAlgorithms(
         Algorithms.FirstOrDefault(x => x.Type == type && x.Name == algorithmName);
 
     /// <summary>
-    /// Gets the registered JOSE algorithm that implements a COSE algorithm, failing when
-    /// none is registered.
+    /// Gets the algorithm that implements a COSE algorithm: the registered JOSE algorithm,
+    /// or the COSE package's own one for AES-CCM and ChaCha20/Poly1305 (ADR-1734), failing
+    /// when there is none.
     /// </summary>
     /// <param name="algorithm">The COSE algorithm.</param>
     /// <returns>The JOSE algorithm.</returns>
@@ -109,7 +120,10 @@ internal sealed class RegisteredAlgorithms(
             CoseAlgorithmKind.KeyDistribution => AlgorithmType.KeyManagement,
             _ => AlgorithmType.DigitalSignature,
         };
-        var found = Find(type, algorithm.JoseAlgorithmName);
+        var found = Find(type, algorithm.JoseAlgorithmName)
+            ?? KnownCoseBindings
+                .FirstOrDefault(x => x.Algorithm.Identifier == algorithm.Identifier)
+                ?.JoseAlgorithm;
         Assert.NotNull(found);
         return found;
     }
@@ -127,20 +141,42 @@ internal sealed class RegisteredAlgorithms(
     )
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var services = new ServiceCollection();
-        var jose = services.AddSecretsLibrary().AddJoseLibrary();
-        foreach (var package in Packages.Take(packageCount))
-            package.Register(jose);
-        jose.AddCoseLibrary();
-        jose.AddJwtLibrary().AddSdJwt();
-        await using var provider = services.BuildServiceProvider();
+        await using var provider = Compose(packageCount, withEveryCoseAlgorithm: false);
+        await using var known = Compose(packageCount, withEveryCoseAlgorithm: true);
         var collection = provider.GetRequiredService<IAlgorithmCollectionProvider>();
         var cose = provider.GetRequiredService<ICoseAlgorithmCatalog>();
+        var knownCose = known.GetRequiredService<ICoseAlgorithmCatalog>();
         var sdJwt = provider.GetRequiredService<ISdJwtDigestAlgorithmCatalog>();
         return new(
             [.. collection.Collection],
             [.. cose.Algorithms],
+            [.. knownCose.Algorithms],
             [.. sdJwt.Algorithms]
         );
+    }
+
+    /// <summary>
+    /// Builds a service provider that registers the first packages of <see cref="Packages"/>
+    /// with the COSE and SD-JWT packages, as an application does.
+    /// </summary>
+    /// <param name="packageCount">How many of the packages to register.</param>
+    /// <param name="withEveryCoseAlgorithm"><c>true</c> to also register every COSE algorithm
+    /// that <see cref="CoseAlgorithms"/> describes.</param>
+    /// <returns>The service provider.</returns>
+    private static ServiceProvider Compose(int packageCount, bool withEveryCoseAlgorithm)
+    {
+        var services = new ServiceCollection();
+        var jose = services.AddSecretsLibrary().AddJoseLibrary();
+        foreach (var package in Packages.Take(packageCount))
+            package.Register(jose);
+        var cose = jose.AddCoseLibrary();
+        if (withEveryCoseAlgorithm)
+        {
+            foreach (var algorithm in GetKnownCoseAlgorithms())
+                cose.AddCoseAlgorithm(algorithm);
+        }
+
+        jose.AddJwtLibrary().AddSdJwt();
+        return services.BuildServiceProvider();
     }
 }

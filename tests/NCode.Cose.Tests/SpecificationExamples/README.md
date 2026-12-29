@@ -42,6 +42,8 @@ key. ECDSA, RSASSA-PSS and RSAES-OAEP draw a random value no test can fix, so th
   - A.3, A.4 and A.7 as the cose-wg `CWT` folder gives them, without the `kid` of their unprotected bucket and A.4
     without its CWT tag: `V14SignedCwt`, `V15MacedCwt` and `V16MacedCwtFloat`, in `CoseSign1Tests` and
     `CoseMac0Tests`, and `SignedCwt` and `MacedCwt` of `CwtVectors`, in `DefaultCwtValidatorTests`.
+  - A.5 and A.6, as the RFC gives them: `Rfc8392A5EncryptedCwt` and `Rfc8392A6SignedEncryptedCwt` of `CwtVectors`, in
+    `CwtSpecificationExampleTests`. Both decrypt, and A.6 validates.
 - [RFC 9338 Appendix A](https://www.rfc-editor.org/rfc/rfc9338#appendix-A): A.1.1, A.2.1, A.3.1, A.4.1, A.5.1 and
   A.6.1, as `CountersignedSign`, `CountersignedSign1`, `CountersignedEncrypt`, `CountersignedEncrypt0`,
   `CountersignedMac` and `CountersignedMac0`, in `CoseCountersignatureVerifyTests` and `CoseCountersignTests`.
@@ -100,6 +102,9 @@ key. ECDSA, RSASSA-PSS and RSAES-OAEP draw a random value no test can fix, so th
     or `env-fail-05.json`.
   - `rsa-oaep-examples`: `ps-128gcm-01.json`, `ps256-128gcm-01.json` and `ps512-256gcm-01.json` as
     `CoseWgRsaOaepSha1`, `CoseWgRsaOaepSha256` and `CoseWgRsaOaepSha512`, in `EncryptSpecificationExampleTests`.
+  - `aes-ccm-examples` and `chacha-poly-examples`: `aes-ccm-enc-01.json` to `aes-ccm-enc-08.json` and
+    `chacha-poly-enc-01.json` as `CoseWgAesCcmEnc01` to `CoseWgAesCcmEnc08` and `CoseWgChaChaPolyEnc01`, in
+    `AeadSpecificationExampleTests`.
   - `CWT`: `A_3.json`, `A_4.json` and `A_7.json`, the RFC 8392 examples above.
 
 ## Refused
@@ -121,8 +126,9 @@ These examples run, and fail with the failure code their test names, because the
   JOSE ES512 that ES512 is bound to takes P-521 keys alone (RFC 7518 §3.4).
 - A `kid` written as text: `x509-examples/signed-01.json` and `signed-02.json` fail with `invalid_header`, since a
   `kid` is a byte string (RFC 9052 §3.1).
-- A symmetric key whose algorithm is AES-CCM: RFC 8392 Appendix A.2.1 and A.2.2 fail with `unsupported_algorithm`. A.2.2
-  names HMAC 256/64 in its diagnostic notation, while its bytes name AES-CCM-16-64-128
+- A symmetric key whose algorithm is AES-CCM-16-64-128: RFC 8392 Appendix A.2.1 and A.2.2 fail with
+  `unsupported_algorithm`, since `AddCoseLibrary()` registers no AES-CCM with a 64-bit tag (ADR-1734).
+  A.2.2 names HMAC 256/64 in its diagnostic notation, while its bytes name AES-CCM-16-64-128
   ([RFC 8392 Erratum 8655](https://www.rfc-editor.org/errata/eid8655)).
 - Private key material: RFC 8392 Appendix A.2.3 and RFC 9052 Appendix C.7.2 fail with `invalid_key`, since the key
   converter reads public keys alone (ADR-1409 decision 9).
@@ -132,16 +138,17 @@ These examples run, and fail with the failure code their test names, because the
 - Algorithms the packages don't implement
   ([ADR-1409](../../../docs/decisions/1409-cose-messages-are-an-opt-in-package-family-over-system-formats-cbor-and-the-familys-keys-and-algorithms.md)
   decision 4):
-  - AES-CCM: every file of `aes-ccm-examples`, `hkdf-aes-examples` and `hkdf-hmac-sha-examples` that encrypts, RFC 9052
-    Appendix C.3.2, C.4.1 and C.4.2, RFC 8392 Appendix A.5 and A.6, and the cose-wg `CWT/A_5.json` and `CWT/A_6.json`.
   - AES-CBC-MAC: every file of `cbc-mac-examples`, `aes-wrap-examples/aes-wrap-128-01.json`, `aes-wrap-128-02.json`,
     `aes-wrap-192-01.json`, `aes-wrap-192-02.json`, `aes-wrap-256-01.json` and `aes-wrap-256-02.json`, and RFC 9052
     Appendix C.5.1, C.5.3 and C.6.1.
-  - ChaCha20/Poly1305: every file of `chacha-poly-examples`.
   - ECDH-ES and ECDH-SS, with or without AES key wrap: every file of `ecdh-direct-examples`, `ecdh-wrap-examples` and
     `X25519-tests`, and RFC 9052 Appendix C.3.1, C.3.3 and C.5.2.
-  - Direct with HKDF: the MAC files of `hkdf-aes-examples` and `hkdf-hmac-sha-examples`, and RFC 9052 Appendix C.3.2.
+  - Direct with HKDF: every file of `hkdf-aes-examples` and `hkdf-hmac-sha-examples`, and RFC 9052 Appendix C.3.2.
   - HSS-LMS: every file of `hashsig`.
+- AES-CCM and ChaCha20/Poly1305 as `COSE_Encrypt`, `aes-ccm-01.json` to `aes-ccm-08.json` and `chacha-poly-01.json`,
+  re-encoding their examples, and RFC 9052 Appendix C.4.1 and C.4.2, which [#598](https://github.com/NCodeGroup/Jose/issues/598) adds.
+- The cose-wg `CWT/A_5.json` and `CWT/A_6.json`: they encrypt without the `kid` and with other nonces than RFC 8392
+  Appendix A.5 and A.6, which the tests check as the RFC gives them.
 - RFC 9052 Appendix B, the `RFC8152/Appendix_B.json` file: a recipient with recipients of its own, which the package
   refuses (ADR-1409 decision 5), over ECDH-ES, which it doesn't implement.
 - RFC 8152's countersignatures, labels 7 and 9: every file of `countersign` and `countersign1`, and

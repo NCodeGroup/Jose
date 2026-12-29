@@ -107,6 +107,52 @@ public class DefaultCoseAlgorithmCatalogTests
     }
 
     [Fact]
+    public void Constructor_AesCcmAndChaCha20Poly1305_BindExactlyWhenThePlatformSupportsThem()
+    {
+        var catalog = CreateCatalog([
+            CoseAlgorithms.AesCcm16Tag64Key128,
+            CoseAlgorithms.AesCcm64Tag128Key256,
+            CoseAlgorithms.ChaCha20Poly1305,
+        ]);
+
+        Assert.Equal(
+            AesCcm.IsSupported,
+            catalog.TryGet(CoseAlgorithmIdentifiers.AesCcm16Tag64Key128, out _)
+        );
+        Assert.Equal(
+            AesCcm.IsSupported,
+            catalog.TryGet(CoseAlgorithmIdentifiers.AesCcm64Tag128Key256, out _)
+        );
+        Assert.Equal(
+            ChaCha20Poly1305.IsSupported,
+            catalog.TryGet(CoseAlgorithmIdentifiers.ChaCha20Poly1305, out _)
+        );
+    }
+
+    [Theory]
+    [InlineData(CoseAlgorithmKind.Signature, "AES-CCM-16-64-128")]
+    [InlineData(CoseAlgorithmKind.Signature, "ChaCha20/Poly1305")]
+    [InlineData(CoseAlgorithmKind.KeyDistribution, "AES-CCM-16-64-128")]
+    [InlineData(CoseAlgorithmKind.KeyDistribution, "ChaCha20/Poly1305")]
+    public void Constructor_NonContentEncryptionBoundToAnAeadName_IsNotBound(
+        CoseAlgorithmKind kind,
+        string joseAlgorithmName
+    )
+    {
+        var algorithm = new CoseAlgorithm
+        {
+            Identifier = 1000,
+            Name = "bad",
+            Kind = kind,
+            JoseAlgorithmName = joseAlgorithmName,
+        };
+
+        var catalog = CreateCatalog([algorithm]);
+
+        Assert.False(catalog.TryGet(1000, out _));
+    }
+
+    [Fact]
     public void Constructor_Es256AndEsp256_BindTheSameJoseAlgorithm()
     {
         var catalog = CreateCatalog([CoseAlgorithms.Es256, CoseAlgorithms.Esp256]);

@@ -1,6 +1,6 @@
 # 1409. COSE messages are an opt-in package family over System.Formats.Cbor and the family's keys and algorithms
 
-- **Status:** Accepted (amended by 1654, 1655, 1731)
+- **Status:** Accepted (amended by 1654, 1655, 1731, 1734)
 - **Date:** 2026-11-04
 - **Deciders:** NCode Group
 
@@ -97,7 +97,9 @@ JOSE stack and the keys of the product.
 
 10. **Not implemented.** Countersignatures, ECDH-ES and ECDH-SS with HKDF, AES-CCM, ChaCha20/Poly1305, AES-MAC, HKDF,
     X.509 headers and CWT claims in headers. Their labels are carried unprocessed, and a countersignature label under
-    `crit` refuses the message.
+    `crit` refuses the message. AES-CCM and ChaCha20/Poly1305 are implemented, as content encryption algorithms the
+    COSE package holds for COSE alone
+    ([ADR-1734](1734-cose-aes-ccm-and-chacha20-poly1305-are-content-encryption-algorithms-the-cose-package-holds-for-cose-alone.md)).
 
 11. **Event IDs.** The Cose package holds the band 22000 to 22999 and the Cwt package 23000 to 23999
     ([ADR-1410](1410-a-cwt-is-validated-fail-closed-and-its-claims-are-read-only-after-its-cose-layer-verifies.md)); the

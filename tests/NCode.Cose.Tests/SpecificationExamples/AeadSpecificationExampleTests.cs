@@ -490,7 +490,7 @@ public sealed class AeadSpecificationExampleTests
         var recipients = SpecificationExampleCredentials.CreateRecipients(
             host,
             SpecificationExampleKeys.Aes256,
-            "sec-256",
+            KeyIdOf(CoseAlgorithmIdentifiers.ChaCha20Poly1305),
             CoseAlgorithmIdentifiers.ChaCha20Poly1305,
             CoseAlgorithmIdentifiers.Direct
         );

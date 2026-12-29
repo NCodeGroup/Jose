@@ -1,7 +1,1 @@
 #nullable enable
-NCode.Cose.CoseDecryptionParameters.BaseIv.get -> System.ReadOnlyMemory<byte>?
-NCode.Cose.CoseDecryptionParameters.BaseIv.init -> void
-NCode.Cose.CoseEncodingParameters.BaseIv.get -> System.ReadOnlyMemory<byte>?
-NCode.Cose.CoseEncodingParameters.BaseIv.init -> void
-NCode.Cose.CoseEncodingParameters.PartialIv.get -> System.ReadOnlyMemory<byte>?
-NCode.Cose.CoseEncodingParameters.PartialIv.init -> void

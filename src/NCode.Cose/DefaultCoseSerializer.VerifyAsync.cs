@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using NCode.Buffers;
+using NCode.Cose.Algorithms;
 using NCode.Cose.Messages;
 using NCode.Jose.Algorithms;
 using NCode.Secrets.Keys;
@@ -67,10 +68,11 @@ internal partial class DefaultCoseSerializer
             foreach (var candidate in candidates)
             {
                 var macKey = await GetMacKeyAsync(
-                        mac.Algorithm,
+                        mac,
                         keyDistribution,
                         candidate,
                         recipient,
+                        parameters.SenderKeys,
                         cancellationToken
                     )
                     .ConfigureAwait(false);
@@ -89,21 +91,26 @@ internal partial class DefaultCoseSerializer
     /// Gets the MAC key a candidate key yields for a <c>COSE_Mac</c> recipient as <see cref="TryGetMacKey"/> does, but
     /// unwraps it asynchronously.
     /// </summary>
-    /// <param name="macAlgorithm">The message authentication code algorithm.</param>
+    /// <param name="mac">The message.</param>
     /// <param name="keyDistribution">The recipient's key distribution algorithm.</param>
     /// <param name="candidate">The candidate key.</param>
     /// <param name="recipient">The recipient.</param>
+    /// <param name="senderKeys">The sender keys the verifier accepts for an ECDH-SS recipient.</param>
     /// <param name="cancellationToken">A token passed to the key service that unwraps the MAC key.</param>
     /// <returns>The MAC key, or <see langword="null"/> when the candidate yields none.</returns>
-    // See ADR-1739.
+    // See ADR-1739 and ADR-1742.
     private async ValueTask<SecretKey?> GetMacKeyAsync(
-        SignatureAlgorithm macAlgorithm,
+        MacMessage mac,
         KeyManagementAlgorithm keyDistribution,
         SecretKey candidate,
         ParsedCoseLayer recipient,
+        IReadOnlyCollection<SecretKey> senderKeys,
         CancellationToken cancellationToken
     )
     {
+        if (keyDistribution is CoseEcdhAlgorithm { SupportsKeyWrapping: false } ecdh)
+            return DeriveEcdhMacKey(mac, ecdh, candidate, recipient, senderKeys);
+
         if (!keyDistribution.SupportsKeyWrapping)
             return candidate;
 
@@ -125,6 +132,6 @@ internal partial class DefaultCoseSerializer
         if (written == 0)
             return null;
 
-        return CreateMacKey(macAlgorithm, contentKey.Span[..written]);
+        return CreateMacKey(mac.Algorithm, contentKey.Span[..written]);
     }
 }

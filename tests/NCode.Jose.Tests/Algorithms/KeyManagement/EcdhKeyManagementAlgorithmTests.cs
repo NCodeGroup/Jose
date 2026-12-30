@@ -1023,8 +1023,8 @@ public class EcdhKeyManagementAlgorithmTests : BaseTests
     public void TryUnwrapKey_WhenTheKeyIsHeldByAKeyManagementService_Throws()
     {
         using var heldKey = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
-        var provider = CreateStrictMock<IRemoteKeyProvider>();
-        var secretKey = CreateRemoteKey(heldKey, provider);
+        var agreement = CreateStrictMock<IRemoteKeyAgreement>();
+        var secretKey = CreateRemoteKey(heldKey, agreement);
 
         var header = new JsonObject { ["enc"] = Enc, ["epk"] = CreateEpk(256) };
 
@@ -1045,7 +1045,7 @@ public class EcdhKeyManagementAlgorithmTests : BaseTests
 
     private static EccSecretKey CreateRemoteKey(
         ECDiffieHellman heldKey,
-        Mock<IRemoteKeyProvider> provider,
+        Mock<IRemoteKeyAgreement> agreement,
         string algorithm = "ECDH-ES"
     ) =>
         SecretKeyFactory.CreateEccRemote(
@@ -1053,7 +1053,11 @@ public class EcdhKeyManagementAlgorithmTests : BaseTests
             heldKey.ExportSubjectPublicKeyInfo(),
             new RemoteKeyBinding
             {
-                Provider = provider.Object,
+                Services = RemoteKeyServices.Create(
+                    RemoteKeyProviderNames.AwsKms,
+                    isDescribed: true,
+                    [new(typeof(IRemoteKeyAgreement), agreement.Object)]
+                ),
                 Reference = new RemoteKeyReference(RemoteKeyProviderNames.AwsKms, "remote-key-1"),
                 Algorithm = new RemoteKeyAgreementAlgorithm
                 {
@@ -1083,10 +1087,10 @@ public class EcdhKeyManagementAlgorithmTests : BaseTests
     public async Task UnwrapKeyAsync_RemoteKey_AgreesThroughTheService()
     {
         using var heldKey = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
-        var provider = CreateStrictMock<IRemoteKeyProvider>();
+        var agreement = CreateStrictMock<IRemoteKeyAgreement>();
         RemoteKeyAgreementRequest? capturedRequest = null;
 
-        provider
+        agreement
             .Setup(x =>
                 x.DeriveSharedSecretAsync(
                     It.IsAny<RemoteKeyAgreementRequest>(),
@@ -1109,7 +1113,7 @@ public class EcdhKeyManagementAlgorithmTests : BaseTests
             )
             .Verifiable();
 
-        var secretKey = CreateRemoteKey(heldKey, provider);
+        var secretKey = CreateRemoteKey(heldKey, agreement);
 
         var header = new Dictionary<string, object>
         {
@@ -1145,9 +1149,9 @@ public class EcdhKeyManagementAlgorithmTests : BaseTests
     public async Task UnwrapKeyAsync_RemoteKeyAndTheServiceReturnsAShortSharedSecret_Throws()
     {
         using var heldKey = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
-        var provider = CreateStrictMock<IRemoteKeyProvider>();
+        var agreement = CreateStrictMock<IRemoteKeyAgreement>();
 
-        provider
+        agreement
             .Setup(x =>
                 x.DeriveSharedSecretAsync(
                     It.IsAny<RemoteKeyAgreementRequest>(),
@@ -1164,7 +1168,7 @@ public class EcdhKeyManagementAlgorithmTests : BaseTests
             )
             .Verifiable();
 
-        var secretKey = CreateRemoteKey(heldKey, provider);
+        var secretKey = CreateRemoteKey(heldKey, agreement);
 
         var header = new Dictionary<string, object> { ["enc"] = "A256GCM" };
         Algorithm.NewKey(secretKey, header, new byte[32]);
@@ -1184,8 +1188,8 @@ public class EcdhKeyManagementAlgorithmTests : BaseTests
     public async Task UnwrapKeyAsync_RemoteKeyAndTheEphemeralKeyIsOnAnotherCurve_Throws()
     {
         using var heldKey = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
-        var provider = CreateStrictMock<IRemoteKeyProvider>();
-        var secretKey = CreateRemoteKey(heldKey, provider);
+        var agreement = CreateStrictMock<IRemoteKeyAgreement>();
+        var secretKey = CreateRemoteKey(heldKey, agreement);
 
         var header = new JsonObject { ["enc"] = Enc, ["epk"] = CreateEpk(384) };
 

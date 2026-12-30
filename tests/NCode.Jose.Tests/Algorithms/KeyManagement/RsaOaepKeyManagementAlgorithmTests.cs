@@ -325,10 +325,10 @@ public class RsaOaepKeyManagementAlgorithmTests : BaseTests
         const string algorithmName = "RSA-OAEP-256";
 
         using var heldRsa = RSA.Create(2048);
-        var provider = CreateStrictMock<IRemoteKeyProvider>();
+        var decryptor = CreateStrictMock<IRemoteKeyDecryptor>();
         RemoteDecryptionRequest? capturedRequest = null;
 
-        provider
+        decryptor
             .Setup(x =>
                 x.DecryptAsync(
                     It.IsAny<RemoteDecryptionRequest>(),
@@ -355,7 +355,11 @@ public class RsaOaepKeyManagementAlgorithmTests : BaseTests
             heldRsa.ExportSubjectPublicKeyInfo(),
             new RemoteKeyBinding
             {
-                Provider = provider.Object,
+                Services = RemoteKeyServices.Create(
+                    RemoteKeyProviderNames.AwsKms,
+                    isDescribed: true,
+                    [new(typeof(IRemoteKeyDecryptor), decryptor.Object)]
+                ),
                 Reference = new RemoteKeyReference(RemoteKeyProviderNames.AwsKms, "remote-key-1"),
                 Algorithm = RsaOaep256Row,
             }
@@ -398,14 +402,18 @@ public class RsaOaepKeyManagementAlgorithmTests : BaseTests
         const string algorithmName = "RSA-OAEP-256";
 
         using var heldRsa = RSA.Create(2048);
-        var provider = CreateStrictMock<IRemoteKeyProvider>();
+        var decryptor = CreateStrictMock<IRemoteKeyDecryptor>();
 
         var secretKey = SecretKeyFactory.CreateRsaRemote(
             new KeyMetadata { KeyId = "remote" },
             heldRsa.ExportSubjectPublicKeyInfo(),
             new RemoteKeyBinding
             {
-                Provider = provider.Object,
+                Services = RemoteKeyServices.Create(
+                    RemoteKeyProviderNames.AwsKms,
+                    isDescribed: true,
+                    [new(typeof(IRemoteKeyDecryptor), decryptor.Object)]
+                ),
                 Reference = new RemoteKeyReference(RemoteKeyProviderNames.AwsKms, "remote-key-1"),
                 Algorithm = RsaOaep256Row,
             }
@@ -469,13 +477,17 @@ public class RsaOaepKeyManagementAlgorithmTests : BaseTests
         const string algorithmName = nameof(algorithmName);
 
         using var heldRsa = RSA.Create(2048);
-        var provider = CreateStrictMock<IRemoteKeyProvider>();
+        var decryptor = CreateStrictMock<IRemoteKeyDecryptor>();
         var secretKey = SecretKeyFactory.CreateRsaRemote(
             new KeyMetadata { KeyId = "remote" },
             heldRsa.ExportSubjectPublicKeyInfo(),
             new RemoteKeyBinding
             {
-                Provider = provider.Object,
+                Services = RemoteKeyServices.Create(
+                    RemoteKeyProviderNames.AwsKms,
+                    isDescribed: true,
+                    [new(typeof(IRemoteKeyDecryptor), decryptor.Object)]
+                ),
                 Reference = new RemoteKeyReference(RemoteKeyProviderNames.AwsKms, "remote-key-1"),
                 Algorithm = RsaOaep256Row,
             }

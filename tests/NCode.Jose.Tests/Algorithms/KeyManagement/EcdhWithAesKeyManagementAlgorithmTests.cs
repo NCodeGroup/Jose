@@ -247,14 +247,18 @@ public class EcdhWithAesKeyManagementAlgorithmTests : BaseTests
 
     private static EccSecretKey CreateRemoteKey(
         ECDiffieHellman heldKey,
-        Mock<IRemoteKeyProvider> provider
+        Mock<IRemoteKeyAgreement> agreement
     ) =>
         SecretKeyFactory.CreateEccRemote(
             new KeyMetadata { KeyId = "remote" },
             heldKey.ExportSubjectPublicKeyInfo(),
             new RemoteKeyBinding
             {
-                Provider = provider.Object,
+                Services = RemoteKeyServices.Create(
+                    RemoteKeyProviderNames.AwsKms,
+                    isDescribed: true,
+                    [new(typeof(IRemoteKeyAgreement), agreement.Object)]
+                ),
                 Reference = new RemoteKeyReference(RemoteKeyProviderNames.AwsKms, "remote-key-1"),
                 Algorithm = new RemoteKeyAgreementAlgorithm
                 {
@@ -275,10 +279,10 @@ public class EcdhWithAesKeyManagementAlgorithmTests : BaseTests
         const int cekSizeBytes = 32;
 
         using var heldKey = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
-        var provider = CreateStrictMock<IRemoteKeyProvider>();
+        var agreement = CreateStrictMock<IRemoteKeyAgreement>();
         RemoteKeyAgreementRequest? capturedRequest = null;
 
-        provider
+        agreement
             .Setup(x =>
                 x.DeriveSharedSecretAsync(
                     It.IsAny<RemoteKeyAgreementRequest>(),
@@ -304,7 +308,7 @@ public class EcdhWithAesKeyManagementAlgorithmTests : BaseTests
             )
             .Verifiable();
 
-        var secretKey = CreateRemoteKey(heldKey, provider);
+        var secretKey = CreateRemoteKey(heldKey, agreement);
         var algorithm = CreateRemoteAlgorithm();
 
         var header = new Dictionary<string, object>
@@ -342,8 +346,8 @@ public class EcdhWithAesKeyManagementAlgorithmTests : BaseTests
     public async Task UnwrapKeyAsync_RemoteKeyAndTheContentKeyBufferIsTooSmall_Throws()
     {
         using var heldKey = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
-        var provider = CreateStrictMock<IRemoteKeyProvider>();
-        var secretKey = CreateRemoteKey(heldKey, provider);
+        var agreement = CreateStrictMock<IRemoteKeyAgreement>();
+        var secretKey = CreateRemoteKey(heldKey, agreement);
         var algorithm = CreateRemoteAlgorithm();
 
         var header = new Dictionary<string, object> { ["alg"] = RemoteAlgorithmName };
@@ -369,8 +373,8 @@ public class EcdhWithAesKeyManagementAlgorithmTests : BaseTests
     public void TryUnwrapKey_WhenTheKeyIsHeldByAKeyManagementService_Throws()
     {
         using var heldKey = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
-        var provider = CreateStrictMock<IRemoteKeyProvider>();
-        var secretKey = CreateRemoteKey(heldKey, provider);
+        var agreement = CreateStrictMock<IRemoteKeyAgreement>();
+        var secretKey = CreateRemoteKey(heldKey, agreement);
         var algorithm = CreateRemoteAlgorithm();
 
         var header = new Dictionary<string, object> { ["alg"] = RemoteAlgorithmName };

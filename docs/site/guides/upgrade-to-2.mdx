@@ -1,0 +1,30 @@
+---
+title: Upgrade from 1.x to 2.0
+description: Move an application from NCode.Jose 1.x to 2.0, which is built on NCode.Secrets 2.0, by pinning each NCode.Secrets package at 2.0 and moving remote key providers and their test mocks to NCode.Secrets' service contracts.
+---
+
+NCode.Jose 2.0 is built on NCode.Secrets 2.0. Every package of NCode.Jose references `NCode.Secrets.Abstractions`, and its public API names NCode.Secrets types such as `SecretKey`, so a new major version of NCode.Secrets is a new major version of NCode.Jose ([ADR-1751](https://github.com/NCodeGroup/Jose/blob/main/docs/decisions/1751-a-new-major-version-of-ncode-secrets-is-a-new-major-version-of-ncode-jose.md)). Every NCode.Jose package moves to 2.0.0 together.
+
+NCode.Jose's own types and members are those of 1.27.0: code that signs, encrypts, issues and validates with them compiles unchanged. What changes is NCode.Secrets' API for keys a key management service holds, which an application uses when it implements, registers or mocks a remote key provider. The latest 1.x release keeps getting security fixes for 180 days, as the [support policy](/reference/support-policy/) says.
+
+## Pin NCode.Secrets at 2.0
+
+Reference version 2.0.0 or a later 2.x of each NCode.Secrets package the application references itself, such as `NCode.Secrets`, `NCode.Secrets.AwsKms`, `NCode.Secrets.AzureKeyVault` or `NCode.Secrets.GoogleCloudKms`. NCode.Jose 2.0 brings `NCode.Secrets.Abstractions` 2.0, and a 1.x package of NCode.Secrets beside it fails as the application runs, since the types it was built against are gone.
+
+## Move to the service contracts
+
+NCode.Secrets' [Upgrade from 1.x to 2.0](https://secrets.ncode.io/guides/upgrade-to-2/) maps each 1.x member to its replacement. What an NCode.Jose application meets:
+
+- `IRemoteKeyProvider` is one contract per operation, each extending `IRemoteKeyService`: NCode.Jose signs through `IRemoteKeySigner`, decrypts through `IRemoteKeyDecryptor`, derives an ECDH shared secret through `IRemoteKeyAgreement` and decapsulates through `IRemoteKeyDecapsulator`. A provider of your own implements the contracts of the operations its service has.
+- `RemoteKeyBinding.Provider` is `RemoteKeyBinding.Services`, and `RemoteKeyResolution.Provider` is `RemoteKeyResolution.Services`. `IRemoteKeyResolver` fills them, so a key it resolves signs and decrypts with NCode.Jose as before.
+- The registrations, such as `AddAwsKmsRemoteKeyProvider`, their configuration sections and their options keep their names, as [Keys](/guides/keys/) lists them.
+
+## Move a test's mocks
+
+A test that mocked `IRemoteKeyProvider` mocks each contract the code under test calls, such as `IRemoteKeySigner` for a remote key that signs a JWS, and builds the binding's `Services` from those mocks with `RemoteKeyServices.Create(name, isDescribed, contracts)`, such as `RemoteKeyServices.Create(RemoteKeyProviderNames.AwsKms, isDescribed: true, [new(typeof(IRemoteKeySigner), signer.Object)])`. The binding's `Reference` and `Algorithm` stay as they were.
+
+## Pitfalls
+
+- A binding whose `Services` lacks the contract an operation needs fails that operation with `NotSupportedException`, where a mock of `IRemoteKeyProvider` had every operation: a JWE that a remote ECDH key decrypts needs `IRemoteKeyAgreement`, not `IRemoteKeyDecryptor`.
+- The assembly version of every package is 2.0.0.0, so rebuild a library of your own that was compiled against NCode.Jose 1.x before an application references it beside NCode.Jose 2.0.
+- NCode.Secrets 2.0 also removes the types and members its guide lists outside the remote key contracts, such as `KeySizesUtility`: code that uses NCode.Secrets' API directly follows that guide too.

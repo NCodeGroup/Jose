@@ -93,7 +93,7 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
     private SecretKey CreateRsaKey(RSA rsa, KeyMetadata metadata) =>
         ServiceProvider.GetRequiredService<ISecretKeyFactory>().CreateRsa(metadata, rsa);
 
-    private SecretKey CreateRemoteDecryptionKey(IRemoteKeyProvider provider, string keyId) =>
+    private SecretKey CreateRemoteDecryptionKey(IRemoteKeyDecryptor decryptor, string keyId) =>
         ServiceProvider
             .GetRequiredService<ISecretKeyFactory>()
             .CreateRsaRemote(
@@ -101,7 +101,11 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
                 ClientRsa.ExportSubjectPublicKeyInfo(),
                 new RemoteKeyBinding
                 {
-                    Provider = provider,
+                    Services = RemoteKeyServices.Create(
+                        RemoteKeyProviderNames.AwsKms,
+                        isDescribed: true,
+                        [new(typeof(IRemoteKeyDecryptor), decryptor)]
+                    ),
                     Reference = new RemoteKeyReference(
                         RemoteKeyProviderNames.AwsKms,
                         $"arn:aws:kms:eu-west-1:111122223333:key/{keyId}"
@@ -1294,8 +1298,8 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
     public async Task ValidateAsync_WhenAKeyFails_DecodeFailureNamesOnlyTheExceptionTypes()
     {
         const string marker = "service-response-text";
-        var provider = MockRepository.Create<IRemoteKeyProvider>();
-        provider
+        var decryptor = MockRepository.Create<IRemoteKeyDecryptor>();
+        decryptor
             .Setup(x =>
                 x.DecryptAsync(
                     It.IsAny<RemoteDecryptionRequest>(),
@@ -1309,7 +1313,7 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
                 )
             )
             .Verifiable();
-        var remoteKey = CreateRemoteDecryptionKey(provider.Object, "remote-enc");
+        var remoteKey = CreateRemoteDecryptionKey(decryptor.Object, "remote-enc");
         var token = await EncodeTokenAsync(
             CreateSigningCredentials(SigningKey),
             CreateEncryptionCredentials(),
@@ -1534,8 +1538,8 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
     [Fact]
     public async Task ValidateAsync_JweHeaderNamesAHeldKid_TriesOnlyThatKey()
     {
-        var provider = MockRepository.Create<IRemoteKeyProvider>();
-        provider
+        var decryptor = MockRepository.Create<IRemoteKeyDecryptor>();
+        decryptor
             .Setup(x =>
                 x.DecryptAsync(
                     It.IsAny<RemoteDecryptionRequest>(),
@@ -1545,7 +1549,7 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
             )
             .Returns(() => ValueTask.FromException<int>(new CryptographicException("refused")))
             .Verifiable(Times.Never());
-        var remoteKey = CreateRemoteDecryptionKey(provider.Object, "remote-enc");
+        var remoteKey = CreateRemoteDecryptionKey(decryptor.Object, "remote-enc");
         var token = await EncodeTokenAsync(
             CreateSigningCredentials(SigningKey),
             CreateEncryptionCredentials(),
@@ -1588,8 +1592,8 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
     [Fact]
     public async Task ValidateAsync_JweHeaderNamesAnUnknownKid_TriesEveryKey()
     {
-        var provider = MockRepository.Create<IRemoteKeyProvider>();
-        provider
+        var decryptor = MockRepository.Create<IRemoteKeyDecryptor>();
+        decryptor
             .Setup(x =>
                 x.DecryptAsync(
                     It.IsAny<RemoteDecryptionRequest>(),
@@ -1599,7 +1603,7 @@ public sealed class DefaultJwtValidatorTests : IAsyncLifetime, IDisposable
             )
             .Returns(() => ValueTask.FromException<int>(new CryptographicException("refused")))
             .Verifiable();
-        var remoteKey = CreateRemoteDecryptionKey(provider.Object, "remote-enc");
+        var remoteKey = CreateRemoteDecryptionKey(decryptor.Object, "remote-enc");
         var otherKey = CreateRsaKey("server-other", ServerRsa, use: null, algorithm: null);
         var token = await EncodeTokenAsync(
             CreateSigningCredentials(SigningKey),

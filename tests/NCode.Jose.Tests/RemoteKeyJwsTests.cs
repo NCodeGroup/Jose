@@ -64,7 +64,7 @@ public class RemoteKeyJwsTests : BaseTests
 
     private IAlgorithmCollection AlgorithmCollection { get; }
 
-    private Mock<IRemoteKeyProvider> Provider { get; }
+    private Mock<IRemoteKeySigner> Signer { get; }
 
     private RSA HeldRsa { get; } = RSA.Create(2048);
 
@@ -83,7 +83,7 @@ public class RemoteKeyJwsTests : BaseTests
             .GetRequiredService<IAlgorithmCollectionProvider>()
             .Collection;
 
-        Provider = CreateStrictMock<IRemoteKeyProvider>();
+        Signer = CreateStrictMock<IRemoteKeySigner>();
     }
 
     protected override async ValueTask DisposeAsyncCore()
@@ -131,7 +131,7 @@ public class RemoteKeyJwsTests : BaseTests
         };
 
     private void SetupProvider() =>
-        Provider
+        Signer
             .Setup(x =>
                 x.SignAsync(
                     It.Is<RemoteSignatureRequest>(r => r.KeyId == RemoteKeyId),
@@ -152,7 +152,11 @@ public class RemoteKeyJwsTests : BaseTests
     private RemoteKeyBinding CreateBinding(RemoteSigningAlgorithm row) =>
         new()
         {
-            Provider = Provider.Object,
+            Services = RemoteKeyServices.Create(
+                RemoteKeyProviderNames.AwsKms,
+                isDescribed: true,
+                [new(typeof(IRemoteKeySigner), Signer.Object)]
+            ),
             Reference = new RemoteKeyReference(RemoteKeyProviderNames.AwsKms, RemoteKeyId),
             Algorithm = row,
         };

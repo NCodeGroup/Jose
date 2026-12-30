@@ -30,7 +30,7 @@ public class KeyManagementAlgorithmTests : BaseTests
 
     private IAlgorithmCollection AlgorithmCollection { get; }
 
-    private Mock<IRemoteKeyProvider> Provider { get; }
+    private Mock<IRemoteKeyDecryptor> Decryptor { get; }
 
     public KeyManagementAlgorithmTests()
     {
@@ -42,7 +42,7 @@ public class KeyManagementAlgorithmTests : BaseTests
             .GetRequiredService<IAlgorithmCollectionProvider>()
             .Collection;
 
-        Provider = CreateStrictMock<IRemoteKeyProvider>();
+        Decryptor = CreateStrictMock<IRemoteKeyDecryptor>();
     }
 
     protected override async ValueTask DisposeAsyncCore()
@@ -94,7 +94,11 @@ public class KeyManagementAlgorithmTests : BaseTests
         using var heldRsa = RSA.Create(2048);
         var binding = new RemoteKeyBinding
         {
-            Provider = Provider.Object,
+            Services = RemoteKeyServices.Create(
+                RemoteKeyProviderNames.AwsKms,
+                isDescribed: true,
+                [new(typeof(IRemoteKeyDecryptor), Decryptor.Object)]
+            ),
             Reference = new RemoteKeyReference(RemoteKeyProviderNames.AwsKms, "remote-key-1"),
             Algorithm = RsaOaep256Row,
         };

@@ -1380,8 +1380,8 @@ public class DefaultCwtValidatorTests
     {
         await using var host = new CwtTestHost();
         using var heldRsa = RSA.Create(2048);
-        var provider = new Mock<IRemoteKeyProvider>(MockBehavior.Strict);
-        provider
+        var decryptor = new Mock<IRemoteKeyDecryptor>(MockBehavior.Strict);
+        decryptor
             .Setup(x =>
                 x.DecryptAsync(
                     It.IsAny<RemoteDecryptionRequest>(),
@@ -1406,7 +1406,11 @@ public class DefaultCwtValidatorTests
             heldRsa.ExportSubjectPublicKeyInfo(),
             new RemoteKeyBinding
             {
-                Provider = provider.Object,
+                Services = RemoteKeyServices.Create(
+                    RemoteKeyProviderNames.AwsKms,
+                    isDescribed: true,
+                    [new(typeof(IRemoteKeyDecryptor), decryptor.Object)]
+                ),
                 Reference = new RemoteKeyReference(RemoteKeyProviderNames.AwsKms, "remote-key-1"),
                 Algorithm = new RemoteDecryptionAlgorithm
                 {
@@ -1457,7 +1461,7 @@ public class DefaultCwtValidatorTests
 
         Assert.True(result.IsValid, result.FailureReason);
         Assert.Same(remoteKey, result.Decryption?.Key);
-        provider.Verify();
+        decryptor.Verify();
     }
 
     [Fact]
@@ -1466,8 +1470,8 @@ public class DefaultCwtValidatorTests
     {
         await using var host = new CwtTestHost(CwtVectors.RfcTime);
         using var heldRsa = RSA.Create(2048);
-        var provider = new Mock<IRemoteKeyProvider>(MockBehavior.Strict);
-        provider
+        var decryptor = new Mock<IRemoteKeyDecryptor>(MockBehavior.Strict);
+        decryptor
             .Setup(x =>
                 x.DecryptAsync(
                     It.IsAny<RemoteDecryptionRequest>(),
@@ -1492,7 +1496,11 @@ public class DefaultCwtValidatorTests
             heldRsa.ExportSubjectPublicKeyInfo(),
             new RemoteKeyBinding
             {
-                Provider = provider.Object,
+                Services = RemoteKeyServices.Create(
+                    RemoteKeyProviderNames.AwsKms,
+                    isDescribed: true,
+                    [new(typeof(IRemoteKeyDecryptor), decryptor.Object)]
+                ),
                 Reference = new RemoteKeyReference(RemoteKeyProviderNames.AwsKms, "remote-key-1"),
                 Algorithm = new RemoteDecryptionAlgorithm
                 {
@@ -1531,7 +1539,7 @@ public class DefaultCwtValidatorTests
         Assert.True(result.IsValid, result.FailureReason);
         Assert.Equal(CoseMessageType.Mac, result.Message?.MessageType);
         Assert.Same(remoteKey, result.Message?.Key);
-        provider.Verify();
+        decryptor.Verify();
     }
 
     [Fact]

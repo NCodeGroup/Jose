@@ -80,14 +80,18 @@ public sealed class JoseSerializerJweDecryptionTests : IAsyncLifetime, IDisposab
         return SecretKeyFactory.CreateSymmetric(new KeyMetadata { KeyId = "sym" }, bytes);
     }
 
-    // The remote key holds the public half of the local key, so the provider mock stands for the service that holds the private half.
-    private SecretKey CreateRemoteRsaKey(Mock<IRemoteKeyProvider> provider) =>
+    // The remote key holds the public half of the local key, so the decryptor mock stands for the service that holds the private half.
+    private SecretKey CreateRemoteRsaKey(Mock<IRemoteKeyDecryptor> decryptor) =>
         SecretKeyFactory.CreateRsaRemote(
             new KeyMetadata { KeyId = "remote-rsa" },
             Rsa.ExportSubjectPublicKeyInfo(),
             new RemoteKeyBinding
             {
-                Provider = provider.Object,
+                Services = RemoteKeyServices.Create(
+                    RemoteKeyProviderNames.AwsKms,
+                    isDescribed: true,
+                    [new(typeof(IRemoteKeyDecryptor), decryptor.Object)]
+                ),
                 Reference = new RemoteKeyReference(RemoteKeyProviderNames.AwsKms, "remote-key-1"),
                 Algorithm = RsaOaep256Row,
             }
@@ -362,8 +366,8 @@ public sealed class JoseSerializerJweDecryptionTests : IAsyncLifetime, IDisposab
     [Fact]
     public async Task DecodeAsync_UnwrapThrowsIOException_Propagates()
     {
-        var provider = MockRepository.Create<IRemoteKeyProvider>();
-        provider
+        var decryptor = MockRepository.Create<IRemoteKeyDecryptor>();
+        decryptor
             .Setup(x =>
                 x.DecryptAsync(
                     It.IsAny<RemoteDecryptionRequest>(),
@@ -382,7 +386,7 @@ public sealed class JoseSerializerJweDecryptionTests : IAsyncLifetime, IDisposab
         await Assert.ThrowsAsync<IOException>(async () =>
             await JoseSerializer.DecodeAsync(
                 token,
-                CreateRemoteRsaKey(provider),
+                CreateRemoteRsaKey(decryptor),
                 CancellationToken.None
             )
         );
@@ -391,8 +395,8 @@ public sealed class JoseSerializerJweDecryptionTests : IAsyncLifetime, IDisposab
     [Fact]
     public async Task DecodeAsync_UnwrapThrowsCryptographicException_FailsAtTheTag()
     {
-        var provider = MockRepository.Create<IRemoteKeyProvider>();
-        provider
+        var decryptor = MockRepository.Create<IRemoteKeyDecryptor>();
+        decryptor
             .Setup(x =>
                 x.DecryptAsync(
                     It.IsAny<RemoteDecryptionRequest>(),
@@ -411,7 +415,7 @@ public sealed class JoseSerializerJweDecryptionTests : IAsyncLifetime, IDisposab
         var exception = await Assert.ThrowsAsync<JoseEncryptionException>(async () =>
             await JoseSerializer.DecodeAsync(
                 token,
-                CreateRemoteRsaKey(provider),
+                CreateRemoteRsaKey(decryptor),
                 CancellationToken.None
             )
         );

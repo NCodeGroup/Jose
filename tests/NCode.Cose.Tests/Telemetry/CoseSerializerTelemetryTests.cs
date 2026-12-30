@@ -107,8 +107,8 @@ public class CoseSerializerTelemetryTests : IDisposable
         CancellationToken cancellationToken
     )
     {
-        var provider = Mocks.Create<IRemoteKeyProvider>();
-        provider
+        var signer = Mocks.Create<IRemoteKeySigner>();
+        signer
             .Setup(x =>
                 x.SignAsync(
                     It.IsAny<RemoteSignatureRequest>(),
@@ -120,7 +120,11 @@ public class CoseSerializerTelemetryTests : IDisposable
             .Verifiable();
         var binding = new RemoteKeyBinding
         {
-            Provider = provider.Object,
+            Services = RemoteKeyServices.Create(
+                RemoteKeyProviderNames.AwsKms,
+                isDescribed: true,
+                [new(typeof(IRemoteKeySigner), signer.Object)]
+            ),
             Reference = new RemoteKeyReference(RemoteKeyProviderNames.AwsKms, "remote-key-1"),
             Algorithm = new RemoteSigningAlgorithm
             {

@@ -33,7 +33,7 @@ public class CoseRemoteKeyTests : IDisposable
     }
 
     /// <summary>
-    /// An RSA key held in a fake key management service: a strict mock of the provider decrypts with an RSA key the
+    /// An RSA key held in a fake key management service: a strict mock of its decryptor decrypts with an RSA key the
     /// service holds, so a test sees each call the library makes to the service.
     /// </summary>
     private sealed class RemoteRsaKey : IDisposable
@@ -52,14 +52,18 @@ public class CoseRemoteKeyTests : IDisposable
         /// <summary>
         /// Initializes a new instance of the <see cref="RemoteRsaKey"/> class.
         /// </summary>
-        /// <param name="mocks">The repository that creates the provider mock.</param>
+        /// <param name="mocks">The repository that creates the decryptor mock.</param>
         /// <param name="keyFactory">The factory that creates the key.</param>
         public RemoteRsaKey(MockRepository mocks, ISecretKeyFactory keyFactory)
         {
-            Provider = mocks.Create<IRemoteKeyProvider>();
+            Decryptor = mocks.Create<IRemoteKeyDecryptor>();
             var binding = new RemoteKeyBinding
             {
-                Provider = Provider.Object,
+                Services = RemoteKeyServices.Create(
+                    RemoteKeyProviderNames.AwsKms,
+                    isDescribed: true,
+                    [new(typeof(IRemoteKeyDecryptor), Decryptor.Object)]
+                ),
                 Reference = new RemoteKeyReference(RemoteKeyProviderNames.AwsKms, RemoteKeyId),
                 Algorithm = RsaOaep256Row,
             };
@@ -76,9 +80,9 @@ public class CoseRemoteKeyTests : IDisposable
         public RSA HeldRsa { get; } = RSA.Create(2048);
 
         /// <summary>
-        /// Gets the strict mock of the provider.
+        /// Gets the strict mock of the service's decryptor.
         /// </summary>
-        public Mock<IRemoteKeyProvider> Provider { get; }
+        public Mock<IRemoteKeyDecryptor> Decryptor { get; }
 
         /// <summary>
         /// Gets the key that the service holds.
@@ -89,7 +93,7 @@ public class CoseRemoteKeyTests : IDisposable
         /// Expects one decryption, which the service answers with the RSA key it holds.
         /// </summary>
         public void SetupDecrypt() =>
-            Provider
+            Decryptor
                 .Setup(x =>
                     x.DecryptAsync(
                         It.Is<RemoteDecryptionRequest>(r => r.KeyId == RemoteKeyId),
@@ -119,7 +123,7 @@ public class CoseRemoteKeyTests : IDisposable
         /// </summary>
         /// <param name="exception">The exception the service throws.</param>
         public void SetupDecryptFailure(Exception exception) =>
-            Provider
+            Decryptor
                 .Setup(x =>
                     x.DecryptAsync(
                         It.IsAny<RemoteDecryptionRequest>(),
@@ -135,7 +139,7 @@ public class CoseRemoteKeyTests : IDisposable
         /// </summary>
         /// <param name="length">The length of the plaintext the service reports.</param>
         public void SetupDecryptLength(int length) =>
-            Provider
+            Decryptor
                 .Setup(x =>
                     x.DecryptAsync(
                         It.IsAny<RemoteDecryptionRequest>(),

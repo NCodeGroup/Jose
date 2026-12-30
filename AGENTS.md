@@ -2,7 +2,7 @@
 
 JOSE for .NET with post-quantum ML-DSA signatures (FIPS 204): JWS signing, JWE encryption, JWT issuance and validation, JWK, SD-JWT, COSE and CWT, over the NCode.Secrets key model, whose private key material stays encrypted in memory.
 
-Instructions for every coding agent in this repository. This file is an index: read each file it lists, in order, then the sections below. Where the project's instructions differ from the template's, the project's win. Claude Code reads this file through `CLAUDE.md` and imports each `@` file. GitHub Copilot reads it directly and loads every `.github/instructions/*.instructions.md` file on its own.
+Instructions for every coding agent in this repository. This file is an index: read each file it lists, in order, then the sections below. Where the project's instructions differ from the template's, the project's win. Claude Code reads `CLAUDE.md`, and this file through `.claude/rules/agents.md`, which imports it and the template's rules. GitHub Copilot reads it directly and loads every `.github/instructions/*.instructions.md` file on its own.
 
 This file belongs to the project: template updates never change it. Keep it under 200 lines; put anything longer in a listed file.
 
@@ -16,13 +16,13 @@ For an agent working for someone without write access to this repository. First 
 
 ## Instructions
 
-- @.github/instructions/project-template.instructions.md — the plan-then-execute workflow and base conventions, from the project template. Template updates replace it; never edit it. To change one of its rules, override it below or in a listed file.
+- `.github/instructions/project-template.instructions.md` — the plan-then-execute workflow and base conventions, from the project template. Template updates replace it; never edit it. To change one of its rules, override it below or in a listed file.
 - `.github/instructions/csharp.instructions.md` — C# conventions, from the project template and owned by this project, as the Conventions below say; read it before editing `.cs` files.
 - `.github/instructions/csharp-tests.instructions.md` — C# test conventions, from the project template; read it too before editing a test project's `.cs` files.
-- @.github/instructions/csharp-production.instructions.md — NCode.Jose's own C# conventions for production code under `src/`, such as parsing a date or time string only through `NCode.Jose.Json.DateCoercion`; read it too before editing a `.cs` file there.
-- @.github/instructions/csharp-tests-project.instructions.md — NCode.Jose's own C# conventions for test code under `tests/`, such as a test may nest a call in another call's arguments; read it too before editing a test `.cs` file.
+- `.github/instructions/csharp-production.instructions.md` — NCode.Jose's own C# conventions for production code under `src/`, such as parsing a date or time string only through `NCode.Jose.Json.DateCoercion`; read it too before editing a `.cs` file there.
+- `.github/instructions/csharp-tests-project.instructions.md` — NCode.Jose's own C# conventions for test code under `tests/`, such as a test may nest a call in another call's arguments; read it too before editing a test `.cs` file.
 - `docs/decisions/` — this project's architecture decision records, and in `project-template/` the template's; read the ones a change touches before deciding otherwise.
-- Project instruction files: add one line for each, `@<path> — what it covers`.
+- Project instruction files: add one line for each, `` `<path>` — what it covers ``, never with an `@` for a file in `.github/instructions/`, which Copilot loads on its own and would load twice. Claude Code reads such a file through a `.claude/rules/<name>.md`: one whose `applyTo` is `**` is imported there with a line `@../../.github/instructions/<name>.instructions.md`, and for a narrower `applyTo` the rule has `paths:` with the same globs and says to read the file before editing a match.
 
 ## Commands
 

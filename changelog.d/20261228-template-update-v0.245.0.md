@@ -1,3 +1,0 @@
-### Changed
-
-- The agent commands, prompt files, Copilot skills, Claude Code commands and template scripts come from project-template v0.245.0: Claude Code commands longer than one read are split into parts, `build/dod.ps1 -Serial` runs the solution's test projects one after another, `.template/watch-pull-requests.mjs` waits on pull requests and merge commits without model turns, and Copilot CLI starts on Sonnet from `.github/copilot/settings.json` with no `Co-authored-by` trailer. ([project-template#1835](https://github.com/NCodeGroup/project-template/issues/1835), [project-template#1836](https://github.com/NCodeGroup/project-template/issues/1836), [project-template#1856](https://github.com/NCodeGroup/project-template/issues/1856))

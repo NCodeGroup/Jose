@@ -48,7 +48,9 @@ public class RemoteKeyJweTests : BaseTests
 
     private IAlgorithmCollection AlgorithmCollection { get; }
 
-    private Mock<IRemoteKeyProvider> Provider { get; }
+    private Mock<IRemoteKeyDecryptor> Decryptor { get; }
+
+    private Mock<IRemoteKeyAgreement> Agreement { get; }
 
     private RSA HeldRsa { get; } = RSA.Create(2048);
 
@@ -66,7 +68,8 @@ public class RemoteKeyJweTests : BaseTests
             .GetRequiredService<IAlgorithmCollectionProvider>()
             .Collection;
 
-        Provider = CreateStrictMock<IRemoteKeyProvider>();
+        Decryptor = CreateStrictMock<IRemoteKeyDecryptor>();
+        Agreement = CreateStrictMock<IRemoteKeyAgreement>();
     }
 
     protected override async ValueTask DisposeAsyncCore()
@@ -112,7 +115,14 @@ public class RemoteKeyJweTests : BaseTests
     private RemoteKeyBinding CreateBinding(RemoteKeyAlgorithm row) =>
         new()
         {
-            Provider = Provider.Object,
+            Services = RemoteKeyServices.Create(
+                RemoteKeyProviderNames.AwsKms,
+                isDescribed: true,
+                [
+                    new(typeof(IRemoteKeyDecryptor), Decryptor.Object),
+                    new(typeof(IRemoteKeyAgreement), Agreement.Object),
+                ]
+            ),
             Reference = new RemoteKeyReference(RemoteKeyProviderNames.AwsKms, RemoteKeyId),
             Algorithm = row,
         };
@@ -180,7 +190,7 @@ public class RemoteKeyJweTests : BaseTests
     }
 
     private void SetupDecrypt() =>
-        Provider
+        Decryptor
             .Setup(x =>
                 x.DecryptAsync(
                     It.Is<RemoteDecryptionRequest>(r => r.KeyId == RemoteKeyId),
@@ -202,7 +212,7 @@ public class RemoteKeyJweTests : BaseTests
             .Verifiable(Times.Once());
 
     private void SetupDeriveSharedSecret() =>
-        Provider
+        Agreement
             .Setup(x =>
                 x.DeriveSharedSecretAsync(
                     It.Is<RemoteKeyAgreementRequest>(r => r.KeyId == RemoteKeyId),
@@ -266,7 +276,7 @@ public class RemoteKeyJweTests : BaseTests
     [Fact]
     public async Task DecodeAsync_ServiceRefusesTheCiphertext_FailsAtTheTag()
     {
-        Provider
+        Decryptor
             .Setup(x =>
                 x.DecryptAsync(
                     It.IsAny<RemoteDecryptionRequest>(),
@@ -324,7 +334,7 @@ public class RemoteKeyJweTests : BaseTests
     [Fact]
     public async Task DecodeAsync_JsonSerializationAndTheServiceFails_ThrowsTheServiceFailure()
     {
-        Provider
+        Decryptor
             .Setup(x =>
                 x.DecryptAsync(
                     It.IsAny<RemoteDecryptionRequest>(),

@@ -67,7 +67,7 @@ public class SignatureAlgorithmSignAsyncTests : BaseTests
             IsExternalMu = true,
         };
 
-    private Mock<IRemoteKeyProvider> Provider { get; }
+    private Mock<IRemoteKeySigner> Signer { get; }
 
     private RSA HeldRsa { get; } = RSA.Create(2048);
 
@@ -79,7 +79,7 @@ public class SignatureAlgorithmSignAsyncTests : BaseTests
 
     public SignatureAlgorithmSignAsyncTests()
     {
-        Provider = CreateStrictMock<IRemoteKeyProvider>();
+        Signer = CreateStrictMock<IRemoteKeySigner>();
     }
 
     protected override void Dispose(bool disposing)
@@ -98,7 +98,11 @@ public class SignatureAlgorithmSignAsyncTests : BaseTests
     private RemoteKeyBinding CreateBinding(RemoteSigningAlgorithm row) =>
         new()
         {
-            Provider = Provider.Object,
+            Services = RemoteKeyServices.Create(
+                RemoteKeyProviderNames.AwsKms,
+                isDescribed: true,
+                [new(typeof(IRemoteKeySigner), Signer.Object)]
+            ),
             Reference = new RemoteKeyReference(RemoteKeyProviderNames.AwsKms, KeyId),
             Algorithm = row,
         };
@@ -146,7 +150,7 @@ public class SignatureAlgorithmSignAsyncTests : BaseTests
     // The row has the service sign the 64-byte message representative μ, and that signature is the one pure ML-DSA
     // makes over the message, so a stand-in for the service signs the message itself.
     private void SetupProviderSignsMessage(MLDsa signer) =>
-        Provider
+        Signer
             .Setup(x =>
                 x.SignAsync(
                     It.Is<RemoteSignatureRequest>(r => r.KeyId == KeyId && r.Data.Length == 64),
@@ -165,7 +169,7 @@ public class SignatureAlgorithmSignAsyncTests : BaseTests
             .Verifiable();
 
     private void SetupProviderReturns(byte[] providerSignature) =>
-        Provider
+        Signer
             .Setup(x =>
                 x.SignAsync(
                     It.Is<RemoteSignatureRequest>(r => r.KeyId == KeyId),

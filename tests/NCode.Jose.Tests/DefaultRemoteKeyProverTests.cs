@@ -96,7 +96,11 @@ public class DefaultRemoteKeyProverTests : BaseTests
 
     private IRemoteKeyProver Prover { get; }
 
-    private Mock<IRemoteKeyProvider> Provider { get; }
+    private Mock<IRemoteKeySigner> Signer { get; }
+
+    private Mock<IRemoteKeyDecryptor> Decryptor { get; }
+
+    private Mock<IRemoteKeyDecapsulator> Decapsulator { get; }
 
     private ECDsa HeldEcdsa { get; } = ECDsa.Create(ECCurve.NamedCurves.nistP256);
 
@@ -114,7 +118,9 @@ public class DefaultRemoteKeyProverTests : BaseTests
 
         Prover = ServiceProvider.GetRequiredService<IRemoteKeyProver>();
 
-        Provider = CreateStrictMock<IRemoteKeyProvider>();
+        Signer = CreateStrictMock<IRemoteKeySigner>();
+        Decryptor = CreateStrictMock<IRemoteKeyDecryptor>();
+        Decapsulator = CreateStrictMock<IRemoteKeyDecapsulator>();
     }
 
     protected override async ValueTask DisposeAsyncCore()
@@ -141,7 +147,15 @@ public class DefaultRemoteKeyProverTests : BaseTests
     private RemoteKeyBinding CreateBinding(RemoteKeyAlgorithm row) =>
         new()
         {
-            Provider = Provider.Object,
+            Services = RemoteKeyServices.Create(
+                RemoteKeyProviderNames.AwsKms,
+                isDescribed: true,
+                [
+                    new(typeof(IRemoteKeySigner), Signer.Object),
+                    new(typeof(IRemoteKeyDecryptor), Decryptor.Object),
+                    new(typeof(IRemoteKeyDecapsulator), Decapsulator.Object),
+                ]
+            ),
             Reference = new RemoteKeyReference(RemoteKeyProviderNames.AwsKms, RemoteKeyId),
             Algorithm = row,
         };
@@ -211,7 +225,7 @@ public class DefaultRemoteKeyProverTests : BaseTests
     private static byte[] ExportSlhDsaPublicKey(SlhDsa key) => key.ExportSubjectPublicKeyInfo();
 
     private void SetupSignSlhDsa(SlhDsa signer) =>
-        Provider
+        Signer
             .Setup(x =>
                 x.SignAsync(
                     It.Is<RemoteSignatureRequest>(r => r.KeyId == RemoteKeyId),
@@ -232,7 +246,7 @@ public class DefaultRemoteKeyProverTests : BaseTests
     // A service that signs the challenge correctly but reports one byte fewer than it wrote, so only the length of the
     // signature refuses it.
     private void SetupSignSlhDsaReportingOneByteLess(SlhDsa signer) =>
-        Provider
+        Signer
             .Setup(x =>
                 x.SignAsync(
                     It.Is<RemoteSignatureRequest>(r => r.KeyId == RemoteKeyId),
@@ -252,7 +266,7 @@ public class DefaultRemoteKeyProverTests : BaseTests
 
     // The row has the service sign the message representative μ, so the request carries μ.
     private void SetupSignMessageRepresentative(MLDsa signer) =>
-        Provider
+        Signer
             .Setup(x =>
                 x.SignAsync(
                     It.Is<RemoteSignatureRequest>(r => r.KeyId == RemoteKeyId),
@@ -272,7 +286,7 @@ public class DefaultRemoteKeyProverTests : BaseTests
 #pragma warning restore SYSLIB5006
 
     private void SetupSignReturns(byte[] signature) =>
-        Provider
+        Signer
             .Setup(x =>
                 x.SignAsync(
                     It.Is<RemoteSignatureRequest>(r => r.KeyId == RemoteKeyId),
@@ -290,7 +304,7 @@ public class DefaultRemoteKeyProverTests : BaseTests
             .Verifiable(Times.Once());
 
     private void SetupSignFails(Exception exception) =>
-        Provider
+        Signer
             .Setup(x =>
                 x.SignAsync(
                     It.Is<RemoteSignatureRequest>(r => r.KeyId == RemoteKeyId),
@@ -302,7 +316,7 @@ public class DefaultRemoteKeyProverTests : BaseTests
             .Verifiable(Times.Once());
 
     private void SetupSign(ECDsa signer) =>
-        Provider
+        Signer
             .Setup(x =>
                 x.SignAsync(
                     It.Is<RemoteSignatureRequest>(r => r.KeyId == RemoteKeyId),
@@ -324,7 +338,7 @@ public class DefaultRemoteKeyProverTests : BaseTests
             .Verifiable(Times.Once());
 
     private void SetupDecapsulate(MLKem decapsulator) =>
-        Provider
+        Decapsulator
             .Setup(x =>
                 x.DecapsulateAsync(
                     It.Is<RemoteDecapsulationRequest>(r => r.KeyId == RemoteKeyId),
@@ -347,7 +361,7 @@ public class DefaultRemoteKeyProverTests : BaseTests
             .Verifiable(Times.Once());
 
     private void SetupDecapsulateReturns(Func<ValueTask<int>> result) =>
-        Provider
+        Decapsulator
             .Setup(x =>
                 x.DecapsulateAsync(
                     It.Is<RemoteDecapsulationRequest>(r => r.KeyId == RemoteKeyId),
@@ -359,7 +373,7 @@ public class DefaultRemoteKeyProverTests : BaseTests
             .Verifiable(Times.Once());
 
     private void SetupDecrypt(RSA decrypter) =>
-        Provider
+        Decryptor
             .Setup(x =>
                 x.DecryptAsync(
                     It.Is<RemoteDecryptionRequest>(r => r.KeyId == RemoteKeyId),
@@ -630,7 +644,7 @@ public class DefaultRemoteKeyProverTests : BaseTests
     [Fact]
     public async Task ProveAsync_WhenTheServiceFails_PropagatesItsException()
     {
-        Provider
+        Signer
             .Setup(x =>
                 x.SignAsync(
                     It.IsAny<RemoteSignatureRequest>(),

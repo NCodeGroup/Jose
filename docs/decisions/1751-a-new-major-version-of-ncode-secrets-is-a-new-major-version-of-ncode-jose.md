@@ -6,8 +6,8 @@
 
 ## Context
 
-Every package of NCode.Jose references `NCode.Secrets.Abstractions`, and 114 lines of their `PublicAPI.Shipped.txt`
-files name its types, such as `SecretKey`, so a caller compiles against NCode.Secrets through NCode.Jose's own API.
+Every package of NCode.Jose references `NCode.Secrets.Abstractions`, and their public APIs name its types, such as
+`SecretKey`, so a caller compiles against NCode.Secrets through NCode.Jose's own API.
 [ADR-1592](1592-the-key-model-is-the-product-ncode-secrets-in-a-repository-of-its-own-and-a-keys-json-web-key-form-is-ncode-joses.md)
 decision 6 takes each NCode.Secrets release in the pull request that needs it, and
 [ADR-1689](1689-every-package-ships-stable-at-one-shared-version-and-a-draft-specifications-api-is-marked-experimental.md)
@@ -19,9 +19,8 @@ NCode.Secrets 2.0.0
 ([NCodeGroup/Secrets ADR-1747](https://github.com/NCodeGroup/Secrets/blob/main/docs/decisions/1747-ncode-secrets-2-0-drops-the-forwarded-and-obsolete-types-and-lands-one-story-at-a-time-on-main.md))
 splits `IRemoteKeyProvider` into one contract per operation and replaces `RemoteKeyBinding.Provider` with
 `RemoteKeyBinding.Services`, and NCode.Secrets ships no further 1.x release. NCode.Jose reaches those contracts only
-through NCode.Secrets' own key operations, so its sources build against 2.0.0 unchanged; its tests mock the provider.
-A major version is also the one release that may drop a member, and NCode.Jose has no `[Obsolete]` member, no entry
-in a `PublicAPI.Unshipped.txt` and no note that a member waits for a major version (read 2026-12-30).
+through NCode.Secrets' own key operations, so its sources need no change; only the tests that mock a remote key call
+the contracts directly. A major version is also the one release that may drop a member.
 [Project-template ADR-0934](project-template/0934-a-release-candidate-is-a-prerelease-a-person-makes-by-hand.md)
 leaves a major version's release candidate to a person, who publishes it by hand as
 [ADR-1696](1696-a-major-versions-release-candidates-are-published-by-hand-as-prereleases-and-each-ships-the-public-api.md)

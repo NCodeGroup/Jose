@@ -6,6 +6,164 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-30
+
+### Changed
+
+- Package validation compares each package with the published 1.27.0 package.
+- **Breaking:** NCode.Jose is built on NCode.Secrets 2.0.0, so every package moves to 2.0.0 and its assembly version to 2.0.0.0. Pin each NCode.Secrets package an application references at 2.0.0 or a later 2.x, and move a remote key provider of your own, and each test mock of `IRemoteKeyProvider`, to NCode.Secrets' service contracts, such as `IRemoteKeySigner` and `IRemoteKeyDecryptor`, as [Upgrade from 1.x to 2.0](docs/site/guides/upgrade-to-2.mdx) says. NCode.Jose's own types and members don't change ([ADR-1751](docs/decisions/1751-a-new-major-version-of-ncode-secrets-is-a-new-major-version-of-ncode-jose.md)). ([#639](https://github.com/NCodeGroup/Jose/issues/639))
+
+## [1.27.0] - 2026-12-29
+
+### Added
+
+- `IdTokenBuilder` takes `SubjectClaims`, the End-User's `Claim` values, two of one type written as a JSON array, and `ExtraEncryptionHeaderClaims`, parameters of an encrypted ID token's encryption header, as `AccessTokenBuilder` does, and passes both to the `JwtIssuanceParameters` it builds. `SubjectClaims` throws `ArgumentException` for a null claim, and `Build()` throws `InvalidOperationException` when a subject claim is one that `ExtraPayloadClaims` must not hold, or `status` while `StatusListReference` is set; an `ExtraPayloadClaims` entry replaces a subject claim of the same name. ([#641](https://github.com/NCodeGroup/Jose/issues/641), [ADR-1746](docs/decisions/1746-the-id-token-builder-takes-encryption-header-parameters-and-subject-claims.md))
+
+### Changed
+
+- Package validation compares each package with the published 1.26.0 package.
+
+## [1.26.0] - 2026-12-29
+
+### Added
+
+- `AlgorithmNames.KeyManagement` names the JOSE names of the COSE ECDH algorithms, `EcdhEsHkdf256`, `EcdhEsHkdf512`, `EcdhSsHkdf256`, `EcdhSsHkdf512` and `EcdhEsHkdf256Aes128` to `EcdhSsHkdf256Aes256`, and `CoseAlgorithms` and `AddCoseLibrary()` use them. ([#636](https://github.com/NCodeGroup/Jose/issues/636))
+- `CwtValidationParameters.SenderKeys` gives the sender keys that an ECDH-SS recipient names by key id, and `ICwtValidator` passes them to the encryption layer and to the MACed message, so such a CWT validates ([ADR-1745](docs/decisions/1745-a-cwts-validation-parameters-pass-ecdh-ss-sender-keys-to-its-cose-layers.md)). ([#630](https://github.com/NCodeGroup/Jose/issues/630))
+- The `NCode.Cose` tests write RFC 9052 Appendix C.3.3 and each ECDH-ES file of the cose-wg `ecdh-wrap-examples` again and get the published bytes, apart from the order of a recipient's header entries. ([#635](https://github.com/NCodeGroup/Jose/issues/635))
+- The `cose` fuzz target also reads each input as a symmetric COSE_Key, through `ICoseKeyConverter.ReadSymmetricKey`. ([#625](https://github.com/NCodeGroup/Jose/issues/625))
+
+### Changed
+
+- Package validation compares each package with the published 1.25.0 package.
+
+### Fixed
+
+- `ICoseSerializer`'s `Decrypt`, `DecryptAsync`, `Verify` and `VerifyAsync` let an `InvalidOperationException` from unwrapping a recipient's key, such as one a key management service throws, propagate instead of reporting `decryption_failed` or `invalid_signature`; no algorithm of the library throws one for a malformed wrapped key ([ADR-1744](docs/decisions/1744-an-invalidoperationexception-from-a-cose-recipients-key-unwrap-propagates.md)). ([#636](https://github.com/NCodeGroup/Jose/issues/636))
+
+## [1.25.0] - 2026-12-29
+
+### Added
+
+- The `NCode.Cose` tests prove ECDH-ES and ECDH-SS with HKDF against every cose-wg `ecdh-direct-examples` file and both direct `X25519-tests` files. The P-256 and P-521 `COSE_Encrypt` files decrypt as published, and their `COSE_Mac` files verify as published. The X25519 ECDH-ES file decrypts. The X25519 ECDH-SS file, which names its sender's static key by its key id, decrypts with that sender key and fails with `decryption_failed` without it. ([#621](https://github.com/NCodeGroup/Jose/issues/621), [#619](https://github.com/NCodeGroup/Jose/issues/619), [#620](https://github.com/NCodeGroup/Jose/issues/620))
+- `NCode.Cose` encrypts and MACs to ECDH-ES and ECDH-SS recipients with AES key wrap, `CoseAlgorithms.EcdhEsA128Kw` to `EcdhSsA256Kw` (`-29` to `-34`), which `AddCoseLibrary()` registers, beside other recipients and with an ECDH-SS sender key. RFC 9052 Appendix C.5.4, which `NCode.Cose` refused up to v1.24.0, verifies, and Appendix C.3.3 and every cose-wg `ecdh-wrap-examples` file decrypt or verify. ([#607](https://github.com/NCodeGroup/Jose/issues/607), [ADR-1743](docs/decisions/1743-cose-ecdh-with-aes-key-wrap-is-a-recipient-of-cose-encrypt-and-cose-mac-beside-others.md))
+
+### Changed
+
+- Package validation compares each package with the published 1.24.0 package.
+
+## [1.24.0] - 2026-12-29
+
+### Added
+
+- A `COSE_Encrypt` or `COSE_Mac` recipient with `CoseAlgorithms.EcdhSsHkdf256` or `EcdhSsHkdf512` (ECDH-SS with HKDF, RFC 9053 §6.3.1) agrees its key through the sender's static key on the new `CoseRecipient.SenderKey`, which the message names by its key id or carries; the new `SenderKeys` of `CoseDecryptionParameters` and `CoseVerificationParameters` hold the sender keys a reader accepts by key id. A `COSE_Mac` takes an ECDH-ES or ECDH-SS recipient, as [ADR-1742](docs/decisions/1742-cose-ecdh-ss-names-its-senders-static-key-and-a-cose-mac-takes-ecdh-recipients.md) says; RFC 9052 Appendix C.5.2 verifies and is written again. ([#619](https://github.com/NCodeGroup/Jose/issues/619), [#620](https://github.com/NCodeGroup/Jose/issues/620))
+
+### Changed
+
+- Package validation compares each package with the published 1.23.0 package.
+
+## [1.23.0] - 2026-12-29
+
+### Added
+
+- `ICoseKeyConverter.ReadSymmetricKey` reads a symmetric `COSE_Key` (RFC 9053 §6.1) into a `CoseSymmetricKey`: the secret key its `k` holds, with its `kid`, `alg` and `key_ops` as metadata, and the `Base IV` it carries, which `CoseDecryptionParameters.BaseIv` and `CoseEncodingParameters.BaseIv` take for a message with a `Partial IV`, as [ADR-1740](docs/decisions/1740-a-symmetric-cose-key-is-read-with-its-base-iv-beside-its-secret-key.md) says. ([#609](https://github.com/NCodeGroup/Jose/issues/609)) An implementation of `ICoseKeyConverter` outside the library adds `ReadSymmetricKey`.
+
+## [1.22.0] - 2026-12-29
+
+### Added
+
+- `NCode.Cwt` issues and validates an encrypted CWT whose nonce is a Partial IV (RFC 9052 §3.1): `CwtValidationParameters.DecryptionBaseIv` gives the Base IV that the encryption layer's Partial IV is XORed with, and `CwtIssuanceParameters.EncryptionBaseIv` with `EncryptionPartialIv`, or `CwtEncryptionParameters.BaseIv` with `PartialIv`, encrypts a token with that nonce instead of a random one. `IssueAsync` refuses a Base IV or Partial IV for a token it does not encrypt, as [ADR-1741](docs/decisions/1741-a-cwts-parameters-pass-a-base-iv-and-a-partial-iv-to-its-encryption-layer.md) says. ([#610](https://github.com/NCodeGroup/Jose/issues/610))
+
+## [1.20.0] - 2026-12-29
+
+### Added
+
+- The `NCode.Cose` tests prove AES-CCM and ChaCha20/Poly1305 as `COSE_Encrypt` with one direct recipient: the cose-wg `aes-ccm-01.json` to `aes-ccm-08.json` and `chacha-poly-01.json` decrypt as published, a recipient key of another size fails with `key_not_found`, each cose-wg AES-CCM and ChaCha20/Poly1305 example, `COSE_Encrypt0` and `COSE_Encrypt`, encrypted again with its published nonce gives its published bytes, and RFC 9052 Appendix C.4.1 decrypts with the key `our-secret2` and re-encodes as published. ([#598](https://github.com/NCodeGroup/Jose/issues/598))
+- A `COSE_Encrypt` recipient with `CoseAlgorithms.EcdhEsHkdf256` or `EcdhEsHkdf512` (ECDH-ES with HKDF, RFC 9053 §6.3.1) encrypts to an `EC` or `OKP` public key through a fresh ephemeral key, and decrypts with the matching private key, as [ADR-1735](docs/decisions/1735-cose-ecdh-es-derives-its-content-key-with-hkdf-over-the-registered-key-agreements.md) says. A recipient's protected bucket is accepted when its `alg` is -25, -26, -27 or -28 (ECDH-ES or ECDH-SS) and refused for every other recipient. ([#601](https://github.com/NCodeGroup/Jose/issues/601))
+
+## [1.18.0] - 2026-12-29
+
+### Added
+
+- `ICoseSerializer.VerifyAsync` unwraps a `COSE_Mac` recipient's MAC key through the key distribution algorithm's asynchronous seam, so a `COSE_Mac` whose recipient key a key management service holds, such as an RSA-OAEP key in AWS KMS, verifies through that service, and `ICwtValidator.ValidateAsync` validates a MACed CWT addressed to such a key, as [ADR-1739](docs/decisions/1739-a-cose-mac-message-verifies-asynchronously-so-a-recipient-key-in-a-key-management-service-unwraps-its-mac-key.md) says. Its default implementation calls `Verify`, which unwraps with local keys only. ([#595](https://github.com/NCodeGroup/Jose/issues/595))
+
+## [1.17.0] - 2026-12-29
+
+### Added
+
+- `SdJwtVerificationResult.IsStatusUnavailable` says when the SD-JWT verifier accepted a credential whose status its `SdJwtStatusCheck` couldn't get, under `AcceptUnavailableStatus`, so a host can log the credential or limit what it may do, as [ADR-1738](docs/decisions/1738-the-sd-jwt-verification-result-says-when-a-credential-passed-with-its-status-unavailable.md) says. ([#593](https://github.com/NCodeGroup/Jose/issues/593))
+
+## [1.16.0] - 2026-12-29
+
+### Added
+
+- `NCode.Cose` decrypts and encrypts a `COSE_Encrypt0` or `COSE_Encrypt` whose nonce is a Partial IV (RFC 9052 §3.1): `CoseDecryptionParameters.BaseIv` gives the Base IV a received Partial IV is XORed with, and `CoseEncodingParameters.BaseIv` with `PartialIv` encrypts with that nonce instead of a random one. A layer with both an IV and a Partial IV is refused with `invalid_header`, and a `COSE_Key` with a Base IV stays refused, and a lone Partial IV on a signed or MACed layer is read and ignored by `Verify` and `Inspect` as a lone IV is, where an earlier release refused it with `invalid_header`, as [ADR-1737](docs/decisions/1737-a-cose-partial-iv-makes-its-nonce-with-a-base-iv-the-callers-parameters-give.md) says; the cose-wg `aes-gcm-05.json` and RFC 9052 Appendix C.4.2 decrypt and re-encode as published. ([#591](https://github.com/NCodeGroup/Jose/issues/591))
+
+## [1.15.0] - 2026-12-29
+
+### Added
+
+- `NCode.Cose` derives a key-encryption key with ECDH and HKDF and wraps the content key under it with AES key wrap (RFC 9053 §6.4.1): the internal ECDH-ES and ECDH-SS + A128KW, A192KW and A256KW algorithms over the registered ECDH key agreements and the registered JOSE AES key wraps, checked against the COSE working group's published intermediates and RFC 9052 Appendices C.3.4 and C.5.4. `CoseAlgorithmIdentifiers.EcdhEsA128Kw` to `EcdhSsA256Kw` name the algorithms, as [ADR-1736](docs/decisions/1736-cose-ecdh-with-key-wrap-derives-a-key-encryption-key-with-hkdf-and-wraps-with-the-jose-aes-key-wrap.md) says; these are building blocks only: no `COSE_Encrypt` or `COSE_Mac` recipient uses them until [#601](https://github.com/NCodeGroup/Jose/issues/601) and its follow-up land. ([#588](https://github.com/NCodeGroup/Jose/issues/588))
+
+## [1.14.0] - 2026-12-29
+
+### Added
+
+- `NCode.Cose` derives a content key with ECDH-ES and HKDF (RFC 9053 §6.3.1): the internal ECDH-ES + HKDF-256 and ECDH-ES + HKDF-512 algorithms over the registered ECDH key agreements, the `COSE_KDF_Context`, and the decompression of a compressed P-256, P-384 or P-521 ephemeral key, checked against the COSE working group's published intermediates. `CoseAlgorithmIdentifiers.EcdhEsHkdf256` and `EcdhEsHkdf512` name the algorithms, and `CoseHeaderLabels` names the ephemeral key, salt, PartyU and PartyV header parameters, as [ADR-1735](docs/decisions/1735-cose-ecdh-es-derives-its-content-key-with-hkdf-over-the-registered-key-agreements.md) says; these are building blocks only: no `COSE_Encrypt` recipient uses them until [#601](https://github.com/NCodeGroup/Jose/issues/601) lands, and ECDH-SS is not provided. ([#587](https://github.com/NCodeGroup/Jose/issues/587))
+
+### Changed
+
+- Package validation compares each package with the published 1.13.0 package.
+
+## [1.13.0] - 2026-12-29
+
+### Added
+
+- `COSE_Encrypt0` and `COSE_Encrypt` encrypt and decrypt with AES-CCM, `10` to `13` and `30` to `33`, and ChaCha20/Poly1305, `24` (RFC 9053 §4.2 and §4.3), wherever the platform supports them, with descriptors in `CoseAlgorithms` and constants in `CoseAlgorithmIdentifiers`. `AddCoseLibrary()` registers AES-CCM with a 128-bit tag and ChaCha20/Poly1305; AES-CCM with a 64-bit tag, which RFC 8392's encrypted CWTs use, is registered with `AddCoseAlgorithm`. The COSE package holds them for COSE alone, never in the JOSE algorithm collection, as [ADR-1734](docs/decisions/1734-cose-aes-ccm-and-chacha20-poly1305-are-content-encryption-algorithms-the-cose-package-holds-for-cose-alone.md) says. ([#586](https://github.com/NCodeGroup/Jose/issues/586))
+
+## [1.12.0] - 2026-12-29
+
+### Added
+
+- `ICoseSerializer.DecryptAsync` unwraps a recipient's content key through the key distribution algorithm's asynchronous seam, so a `COSE_Encrypt` whose recipient key a key management service holds, such as an RSA-OAEP key in AWS KMS, decrypts through that service, and `ICwtValidator.ValidateAsync` validates an encrypted CWT addressed to such a key, as [ADR-1733](docs/decisions/1733-cose-and-cwt-decrypt-asynchronously-so-a-recipient-key-in-a-key-management-service-unwraps-the-content-key.md) says. Each new overload has a default implementation that calls its synchronous counterpart, which unwraps with local keys only. ([#582](https://github.com/NCodeGroup/Jose/issues/582))
+
+## [1.11.0] - 2026-12-28
+
+### Added
+
+- The SD-JWT verifier checks a credential's status in a Token Status List through `SdJwtVerificationParameters.StatusCheck`: an `SdJwtStatusCheck` over an `ISdJwtStatusResolver`, such as `SdJwtStatusListResolver`, which gets the list through an `IStatusListTokenResolver`, such as the HTTP one of `NCode.Jose.Discovery`. A revoked or suspended credential is refused, and a list that can't be fetched fails the credential closed with `status_list_unavailable` unless `AcceptUnavailableStatus` is set, as [ADR-1732](docs/decisions/1732-the-sd-jwt-verifier-checks-a-credentials-status-through-a-status-resolver-its-parameters-carry-and-a-list-it-cant-fetch-fails-closed-unless-they-accept-it.md) says. ([#581](https://github.com/NCodeGroup/Jose/issues/581))
+
+## [1.10.0] - 2026-12-28
+
+### Added
+
+- `CwtIssuanceParameters.HeaderClaims` names claims that a CWT also carries in the protected `CWT Claims` header parameter (RFC 9597) of its signed or authenticated layer, so a recipient can read them before it verifies the token, and the validator fails a token with `invalid_header_claims` when that parameter is unprotected or holds a claim that isn't in its claims set with the same value, as [ADR-1731](docs/decisions/1731-a-cwts-claims-in-a-cose-header-are-protected-and-must-match-its-claims-set.md) says. ([#580](https://github.com/NCodeGroup/Jose/issues/580))
+
+### Changed
+
+- A COSE layer whose `CWT Claims` header parameter, label 15, isn't a map whose labels are integers or text fails with `invalid_header`, and the serializer refuses to write such a parameter. ([#580](https://github.com/NCodeGroup/Jose/issues/580))
+
+## [1.9.0] - 2026-12-28
+
+### Added
+
+- With a `CertificateChainPolicy`, a COSE layer's `x5bag` certificates join its `x5chain` as untrusted certificates the chain may build through, and without an `x5chain` the `x5bag` certificate that the `x5t` names supplies the layer's key, as [ADR-1730](docs/decisions/1730-a-cose-layers-x5bag-joins-its-chain-and-the-end-entitys-key-usage-must-allow-signatures.md) says. ([#579](https://github.com/NCodeGroup/Jose/issues/579))
+
+### Changed
+
+- With a `CertificateChainPolicy`, an end-entity certificate whose key usage doesn't allow digital signatures fails with `certificate_key_mismatch`, and an `x5bag` that is neither a byte string nor an array of two or more byte strings fails with `invalid_header`. ([#579](https://github.com/NCodeGroup/Jose/issues/579))
+- With a `CertificateChainPolicy`, a COSE layer that carries an `x5t` but neither an `x5chain` nor an `x5bag` verifies only with the `Keys` whose certificate the `x5t` names, and fails with `certificate_thumbprint_mismatch` when it names none. ([#579](https://github.com/NCodeGroup/Jose/issues/579))
+
+## [1.8.0] - 2026-12-28
+
+### Added
+
+- `AccessTokenBuilder` takes the caller's shape of access token: `TokenType` sets the `typ` header, `at+jwt` by default; `NotBefore` sets the `nbf` claim, the issue time by default, or none when it is `null`; `ExtraEncryptionHeaderClaims` adds parameters to the encryption header; and `SubjectClaims` takes the subject's `Claim` values, two of one type written as a JSON array. `Build()` throws `InvalidOperationException` when `NotBefore` isn't before `Expires`. `SubjectClaims` throws `ArgumentException` for a null claim. ([#576](https://github.com/NCodeGroup/Jose/issues/576), [ADR-1729](docs/decisions/1729-the-access-token-builder-takes-the-callers-token-type-not-before-time-header-parameters-and-subject-claims.md))
+
+### Changed
+
+- The agent commands, prompt files, Copilot skills, Claude Code commands and template scripts come from project-template v0.245.0: Claude Code commands longer than one read are split into parts, `build/dod.ps1 -Serial` runs the solution's test projects one after another, `.template/watch-pull-requests.mjs` waits on pull requests and merge commits without model turns, and Copilot CLI starts on Sonnet from `.github/copilot/settings.json` with no `Co-authored-by` trailer. ([project-template#1835](https://github.com/NCodeGroup/project-template/issues/1835), [project-template#1836](https://github.com/NCodeGroup/project-template/issues/1836), [project-template#1856](https://github.com/NCodeGroup/project-template/issues/1856))
+- `AccessTokenBuilder.ExtraPayloadClaims` may hold `scope`, `auth_time`, `acr`, `amr`, `roles`, `groups` or `entitlements` while the property that writes it is unset, and `Build()` throws `InvalidOperationException` for it only while that property is set; it still throws for `iss`, `sub`, `aud`, `iat`, `exp`, `jti` and `client_id`, and for `nbf` while `NotBefore` is set. `SubjectClaims` is held to the same rule. ([#576](https://github.com/NCodeGroup/Jose/issues/576), [ADR-1729](docs/decisions/1729-the-access-token-builder-takes-the-callers-token-type-not-before-time-header-parameters-and-subject-claims.md))
+
 ## [1.7.0] - 2026-12-27
 
 ### Added
@@ -322,7 +480,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Ed25519 in `NCode.Jose.EdDsa` signs and derives a public key in constant time with respect to the private key and the nonce: it multiplies the base point through a table of its precomputed multiples, reading each row whole with masked selects, inverts field elements through a fixed addition chain, and reduces scalars modulo the group order by Barrett reduction with one masked conditional subtraction. Verification, which reads only the public key, the signature and the message, adds the multiples of the public key and of the base point in variable time. ([#423](https://github.com/NCodeGroup/Jose/issues/423), [ADR-1704](docs/decisions/1704-ed25519-multiplies-the-base-point-through-a-precomputed-table-and-verifies-in-variable-time-over-public-values.md))
 - Ed448 in `NCode.Jose.EdDsa` signs and derives a public key in constant time with respect to the private key and the nonce: it multiplies the base point through a table of its precomputed multiples, reading each row whole with masked selects, inverts field elements and takes square roots through fixed addition chains, and reduces scalars modulo the group order by Barrett reduction with one masked conditional subtraction. Verification, which reads only the public key, the signature and the message, adds the multiples of the public key and of the base point in variable time. ([#443](https://github.com/NCodeGroup/Jose/issues/443), [ADR-1705](docs/decisions/1705-ed448-multiplies-the-base-point-through-a-precomputed-table-and-verifies-in-variable-time-over-public-values.md))
 
-[unreleased]: https://github.com/NCodeGroup/Jose/compare/v1.7.0...HEAD
+[unreleased]: https://github.com/NCodeGroup/Jose/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/NCodeGroup/Jose/compare/v1.27.0...v2.0.0
+[1.27.0]: https://github.com/NCodeGroup/Jose/compare/v1.26.0...v1.27.0
+[1.26.0]: https://github.com/NCodeGroup/Jose/compare/v1.25.0...v1.26.0
+[1.25.0]: https://github.com/NCodeGroup/Jose/compare/v1.24.0...v1.25.0
+[1.24.0]: https://github.com/NCodeGroup/Jose/compare/v1.23.0...v1.24.0
+[1.23.0]: https://github.com/NCodeGroup/Jose/compare/v1.22.0...v1.23.0
+[1.22.0]: https://github.com/NCodeGroup/Jose/compare/v1.20.0...v1.22.0
+[1.20.0]: https://github.com/NCodeGroup/Jose/compare/v1.18.0...v1.20.0
+[1.18.0]: https://github.com/NCodeGroup/Jose/compare/v1.17.0...v1.18.0
+[1.17.0]: https://github.com/NCodeGroup/Jose/compare/v1.16.0...v1.17.0
+[1.16.0]: https://github.com/NCodeGroup/Jose/compare/v1.15.0...v1.16.0
+[1.15.0]: https://github.com/NCodeGroup/Jose/compare/v1.14.0...v1.15.0
+[1.14.0]: https://github.com/NCodeGroup/Jose/compare/v1.13.0...v1.14.0
+[1.13.0]: https://github.com/NCodeGroup/Jose/compare/v1.12.0...v1.13.0
+[1.12.0]: https://github.com/NCodeGroup/Jose/compare/v1.11.0...v1.12.0
+[1.11.0]: https://github.com/NCodeGroup/Jose/compare/v1.10.0...v1.11.0
+[1.10.0]: https://github.com/NCodeGroup/Jose/compare/v1.9.0...v1.10.0
+[1.9.0]: https://github.com/NCodeGroup/Jose/compare/v1.8.0...v1.9.0
+[1.8.0]: https://github.com/NCodeGroup/Jose/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/NCodeGroup/Jose/compare/v1.6.3...v1.7.0
 [1.6.3]: https://github.com/NCodeGroup/Jose/compare/v1.6.2...v1.6.3
 [1.6.2]: https://github.com/NCodeGroup/Jose/compare/v1.6.1...v1.6.2
